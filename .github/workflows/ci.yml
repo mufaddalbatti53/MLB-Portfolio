@@ -108,6 +108,11 @@ jobs:
       - name: Test three-theme interaction
         run: node tests/test_theme_cycle.cjs
 
+      - name: Check portfolio interactions in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/portfolio-browser" --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/portfolio-browser/node_modules" node tests/browser_portfolio.cjs
+
       - name: Verify SEO discovery files
         shell: bash
         run: |

@@ -1,7 +1,7 @@
 import { ApiError, getBlogPosts, getExperiences, getProjects, getPublicProfile, sendContact } from './api.js';
-import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderProjects, renderSkeletons } from './ui.js?v=20261125-engineer-v7';
+import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderProjects, renderSkeletons } from './ui.js?v=20261130-portfolio-v8';
 import { setAnalyticsConsent, trackPageView } from './analytics.js';
-import { initTheme } from './theme.js?v=20261125-engineer-v7';
+import { initTheme } from './theme.js?v=20261130-portfolio-v8';
 import { initSearch } from './search.js';
 import { initFeedback } from './feedback.js';
 
@@ -61,7 +61,12 @@ function initNavigation() {
     nav.classList.toggle('is-open', open);
   });
   nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', close));
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+      close();
+      toggle.focus();
+    }
+  });
   document.addEventListener('click', (event) => {
     if (!nav.contains(event.target) && !toggle.contains(event.target)) close();
   });
@@ -175,10 +180,56 @@ function initReceipt() {
   const receipt = document.getElementById('receipt-reference');
   if (!receipt) return;
   const reference = new URLSearchParams(location.search).get('reference');
-  if (reference && /^[0-9a-f-]{36}$/i.test(reference)) {
-    receipt.textContent = reference;
-    receipt.parentElement.hidden = false;
-  }
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reference || '')) return;
+  receipt.textContent = reference;
+  receipt.parentElement.hidden = false;
+  document.getElementById('receipt-detail').textContent = 'I appreciate your message. Keep this reference if you follow up with me.';
+  const copy = document.getElementById('copy-reference');
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(reference);
+      status.textContent = 'Reference copied.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(receipt);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = 'Reference selected. Use your device’s copy command.';
+    }
+  });
+}
+
+function initLegalContents() {
+  const links = [...document.querySelectorAll('.legal-toc ol a[href^="#"]')];
+  if (!links.length) return;
+  const entries = links.map(link => ({ link, section: document.getElementById(link.hash.slice(1)) }))
+    .filter(entry => entry.section);
+  let current;
+  let scheduled = false;
+  const update = () => {
+    scheduled = false;
+    const readingLine = Math.max(112, window.innerHeight * .22);
+    let active = null;
+    for (const entry of entries) {
+      const bounds = entry.section.getBoundingClientRect();
+      if (bounds.top > readingLine) break;
+      if (bounds.bottom > 0) active = entry.link;
+    }
+    if (active === current) return;
+    current?.removeAttribute('aria-current');
+    active?.setAttribute('aria-current', 'location');
+    current = active;
+  };
+  const schedule = () => {
+    if (!scheduled) requestAnimationFrame(update);
+    scheduled = true;
+  };
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  update();
 }
 
 function initWorkspaceMotion() {
@@ -190,11 +241,12 @@ function initWorkspaceMotion() {
       observer.unobserve(target);
     });
   }, { threshold: .12 });
-  document.querySelectorAll('.section-head, .contact-intro').forEach((element) => observer.observe(element));
+  document.querySelectorAll('.section-head, .contact-intro, .profile-summary__card, .legal-section h2').forEach((element) => observer.observe(element));
 }
 
 initTheme();
 initWorkspaceMotion();
+initLegalContents();
 initSearch();
 initFeedback();
 initNavigation();

@@ -1,4 +1,4 @@
-import { initTheme } from './theme.js?v=20261125-engineer-v7';
+import { initTheme } from './theme.js?v=20261130-portfolio-v8';
 import {
   createAdminItem,
   createExperience,
@@ -38,12 +38,12 @@ function loginStatus(message) {
 const tabs = ['dashboard', 'projects', 'experiences', 'blog', 'messages', 'feedback', 'profile'];
 const titles = {
   dashboard: 'Dashboard Overview',
-  projects: 'Project Manager',
+  projects: 'My projects',
   experiences: 'Work Experience',
-  blog: 'Blog Posts Manager',
-  messages: 'Contact Inbox',
+  blog: 'My writing',
+  messages: 'My inbox',
   feedback: 'Site Feedback',
-  profile: 'Public Profile'
+  profile: 'My public profile'
 };
 const resourceNames = {
   projects: 'project',
@@ -55,15 +55,17 @@ const resourceNames = {
 
 let activeTab = 'dashboard';
 let currentPage = 0;
-let cache = [];
+let tabRequest = 0;
 let editorSubmitController = null;
 
 function setAuthenticated(value) {
   byId('login-panel').hidden = value;
   byId('dashboard-panel').hidden = !value;
   if (!value) {
+    tabRequest += 1;
     byId('admin-editor-panel').hidden = true;
     byId('admin-collection').replaceChildren();
+    byId('admin-collection').removeAttribute('aria-busy');
   }
 }
 
@@ -121,9 +123,10 @@ async function toggleExperience(item) {
   await updateExperience(item.id, experiencePayload(item, { published: !item.published }));
 }
 
-async function loadList(type) {
+async function loadList(type, request) {
   const result = await listResponse(type);
-  cache = Array.isArray(result.content) ? result.content : [];
+  if (request !== tabRequest) return;
+  const cache = Array.isArray(result.content) ? result.content : [];
   const totalPages = Number(result.totalPages || 0);
 
   if (type === 'projects') toolbar('Add project', () => showEditor('projects'));
@@ -427,9 +430,9 @@ function editorTitle(type, editing) {
 }
 
 function editorHelp(type) {
-  if (type === 'projects') return 'Case-study fields power the recruiter-facing project drawer.';
-  if (type === 'experiences') return 'Experience fields power the public work timeline and live search.';
-  return 'Published article metadata appears in the public writing section.';
+  if (type === 'projects') return 'Visitors see these details when they open one of my projects.';
+  if (type === 'experiences') return 'What I add here appears in my work timeline and portfolio search.';
+  return 'Visitors can find my published articles in the writing section.';
 }
 
 function formValues(type, form) {
@@ -509,11 +512,12 @@ function showEditor(type, item = null) {
     }
   }, { signal: editorSubmitController.signal });
 
-  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  panel.scrollIntoView({ block: 'start' });
 }
 
-async function renderDashboard() {
+async function renderDashboard(request) {
   const overview = await getDashboard();
+  if (request !== tabRequest) return;
   const grid = element('div', 'admin-stats');
   for (const [key, label] of Object.entries({
     totalProjects: 'Total projects',
@@ -528,8 +532,9 @@ async function renderDashboard() {
   byId('admin-collection').append(grid);
 }
 
-async function renderProfile() {
+async function renderProfile(request) {
   const profile = await getProfile();
+  if (request !== tabRequest) return;
   const form = element('form', 'admin-editor');
   const fields = [
     'fullName',
@@ -581,6 +586,7 @@ async function renderProfile() {
 
 async function switchTab(next, resetPage = true) {
   if (!tabs.includes(next)) return;
+  const request = ++tabRequest;
   activeTab = next;
   if (resetPage) currentPage = 0;
 
@@ -589,14 +595,15 @@ async function switchTab(next, resetPage = true) {
   });
   byId('admin-section-title').textContent = titles[activeTab];
   byId('admin-editor-panel').hidden = true;
-  byId('admin-collection').replaceChildren(element('p', '', 'Loading admin data…'));
+  byId('admin-collection').replaceChildren();
+  byId('admin-collection').setAttribute('aria-busy', 'true');
 
   try {
-    byId('admin-collection').replaceChildren();
-    if (activeTab === 'dashboard') await renderDashboard();
-    else if (activeTab === 'profile') await renderProfile();
-    else await loadList(activeTab);
+    if (activeTab === 'dashboard') await renderDashboard(request);
+    else if (activeTab === 'profile') await renderProfile(request);
+    else await loadList(activeTab, request);
   } catch (error) {
+    if (request !== tabRequest) return;
     if (error.status === 401 || error.status === 403) {
       setAuthenticated(false);
       loginStatus('Your admin session expired. Please sign in again.');
@@ -604,6 +611,8 @@ async function switchTab(next, resetPage = true) {
     }
     status(error.message);
     byId('admin-collection').replaceChildren(pillCard('Data unavailable', 'Try refreshing the dashboard.'));
+  } finally {
+    if (request === tabRequest) byId('admin-collection').removeAttribute('aria-busy');
   }
 }
 
@@ -613,10 +622,13 @@ async function start() {
   byId('login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     loginStatus('Signing in…');
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
     try {
       await login(String(data.get('username')), String(data.get('password')));
-      event.currentTarget.reset();
+      form.reset();
       setAuthenticated(true);
       loginStatus('');
       await switchTab('dashboard');
@@ -624,6 +636,8 @@ async function start() {
       loginStatus(error.status === 429
         ? 'Too many attempts. Try again later.'
         : 'Unable to sign in. Check credentials and connection.');
+    } finally {
+      submit.disabled = false;
     }
   });
 

@@ -30,6 +30,7 @@ public final class DataSeeder implements ApplicationRunner {
     private static final String BASE_SEED_VERSION = "mlb_initial_profile_projects_v1";
     private static final String CASE_STUDY_SEED_VERSION = "mlb_project_case_studies_v2";
     private static final String PROFILE_IDENTITY_SEED_VERSION = "mlb_profile_identity_v3";
+    private static final String PORTFOLIO_COPY_VERSION = "mlb_first_person_copy_v5";
     private static final Pattern BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
     private static final int MIN_SIGNING_KEY_BYTES = 32;
 
@@ -113,6 +114,11 @@ public final class DataSeeder implements ApplicationRunner {
         if (!states.existsById("portfolio_case_study_corrections_v4")) {
             correctPublishedCaseStudies();
             states.save(new BootstrapState("portfolio_case_study_corrections_v4", now));
+        }
+
+        if (!states.existsById(PORTFOLIO_COPY_VERSION)) {
+            updatePortfolioCopy(now);
+            states.save(new BootstrapState(PORTFOLIO_COPY_VERSION, now));
         }
 
         if (experiences.count() == 0) {
@@ -204,6 +210,64 @@ public final class DataSeeder implements ApplicationRunner {
         correctSeedField(slug, "keyMetrics",
             List.of("Live Production Deployment", "Responsive Mobile Order Flow", "Vanilla JavaScript UI"),
             List.of("Quality decisions recorded on the order timeline", "Billing receives approved work", "Production partners see why work was returned"));
+    }
+
+    private void updatePortfolioCopy(Instant now) {
+        correctSeedField("mlb-full-stack-portfolio", "summary",
+            "A secure developer portfolio with a custom content-management workflow, recruiter-focused case studies, and production observability.",
+            "I built this portfolio with its own content editor. I can publish a case study, read an inquiry and check whether the API is healthy.");
+        correctSeedField("mlb-full-stack-portfolio", "description",
+            "A full-stack portfolio built without a frontend framework, backed by a protected Spring Boot admin API and MongoDB persistence.",
+            "I wrote the browser interface in vanilla JavaScript and the admin API in Spring Boot. MongoDB stores the content I publish.");
+        correctSeedField("mlb-full-stack-portfolio", "problemStatement",
+            "Static developer portfolios lack dynamic content management, real security hardening, and observability.",
+            "I wanted to edit projects without rebuilding the site and give visitors a receipt when they send me a message.");
+        correctSeedField("mlb-full-stack-portfolio", "architectureOverview",
+            "Vanilla ES6+ frontend on GitHub Pages → Spring Boot 3 on Java 21 via Render → MongoDB Atlas, with HMAC/TTL rate limiting, short-lived Bearer JWT admin authentication, health monitoring, and CI/CD gates.",
+            "I serve the frontend from GitHub Pages and run my Java 21 API on Render. I store content in MongoDB Atlas, limit repeated requests and use short-lived sessions for my admin panel. GitHub Actions checks each release.");
+
+        correctSeedField("complisca-prototype", "summary",
+            "A prototype for reviewing synthetic AICTE applications. Officers can inspect extracted document fields and review flagged issues before deciding on approval.",
+            "I explored how an officer could review a synthetic AICTE application, inspect the extracted fields and decide what needs another look.");
+        correctSeedField("complisca-prototype", "description",
+            "A React interface and FastAPI backend connect document extraction with an officer review queue.",
+            "I connected a React interface to a FastAPI backend so an officer can review extracted document fields in one place.");
+        correctSeedField("complisca-prototype", "problemStatement",
+            "Manual compliance review can scatter document checks, alerting, and approvals across disconnected steps, making it harder to track what still needs officer verification.",
+            "I wanted to see whether a reviewer could trace a flagged issue back to the uploaded document before making a decision.");
+        correctSeedField("complisca-prototype", "architectureOverview",
+            "Browser upload workflow → OCR extraction → rule-driven compliance checks → alert generation → approval workflow, with officer verification retained as the final human decision point.",
+            "I connected uploads, OCR and rule checks to an officer review queue. The prototype flags possible issues. The officer verifies them and makes the final decision.");
+
+        correctSeedField("wgs-order-processing", "summary",
+            "A print order moves from production to inspection. When quality staff approve it, billing receives the order and the handoff appears on its timeline.",
+            "At Web Graphics Studio, I worked on the screens and validation for print orders as jobs moved from production to quality review.");
+        correctSeedField("wgs-order-processing", "description",
+            "A lightweight browser application that organizes order intake and processing without introducing a frontend framework dependency.",
+            "I contributed to a responsive order-processing interface built with HTML, CSS and JavaScript.");
+        correctSeedField("wgs-order-processing", "problemStatement",
+            "Order intake and status handling need a responsive workflow that keeps order information organized across desktop and mobile without relying on a heavy frontend framework.",
+            "I needed the order forms to work on phones and desktops while keeping each job’s status clear.");
+
+        PortfolioProfile profile = initialProfile(now);
+        Criteria owner = Criteria.where("_id").is("owner");
+        updateOriginalField(PortfolioProfile.class, owner, "tagline", "Full Stack Developer | Java + Spring Boot & Modern Web Developer", profile.getTagline(), now);
+        updateOriginalField(PortfolioProfile.class, Criteria.where("_id").is("owner"), "websiteUrl",
+            "https://mufaddalbatti53.github.io/Mufaddal-Portfolio/", profile.getWebsiteUrl(), now);
+
+        Experience internship = initialExperience(now);
+        updateOriginalField(Experience.class, Criteria.where("company").is(internship.getCompany()).and("role").is(internship.getRole()), "summary",
+            "Developed and maintained responsive web interfaces and structured order-processing workflows for Web Graphics Studio in a remote, part-time engineering workflow.", internship.getSummary(), now);
+        updateOriginalField(Experience.class, Criteria.where("company").is(internship.getCompany()).and("role").is(internship.getRole()), "highlights",
+            List.of(
+                "Developed and maintained responsive web interfaces and structured order-processing workflows, including the WGS Order Processing web application (oder.webgraphicsstudio.in).",
+                "Delivered front-end UI/UX components, client-side form validation, and performance optimizations in a remote, part-time engineering workflow."
+            ), internship.getHighlights(), now);
+    }
+
+    private void updateOriginalField(Class<?> type, Criteria record, String field, Object original, Object replacement, Instant now) {
+        Query exactMatch = Query.query(record.and(field).is(original));
+        mongo.updateFirst(exactMatch, new Update().set(field, replacement).set("updatedAt", now), type);
     }
 
     private void seedCaseStudies(Instant now) {
@@ -345,10 +409,10 @@ public final class DataSeeder implements ApplicationRunner {
         experience.setStartDate(LocalDate.parse("2026-01-01"));
         experience.setEndDate(LocalDate.parse("2026-06-30"));
         experience.setCurrent(false);
-        experience.setSummary("Developed and maintained responsive web interfaces and structured order-processing workflows for Web Graphics Studio in a remote, part-time engineering workflow.");
+        experience.setSummary("During my remote internship at Web Graphics Studio, I worked on the responsive interface for processing print orders.");
         experience.setHighlights(List.of(
-            "Developed and maintained responsive web interfaces and structured order-processing workflows, including the WGS Order Processing web application (oder.webgraphicsstudio.in).",
-            "Delivered front-end UI/UX components, client-side form validation, and performance optimizations in a remote, part-time engineering workflow."
+            "I maintained the screens staff use to enter orders and follow their progress.",
+            "I built form controls, added client-side validation and worked on frontend performance."
         ));
         experience.setTechnologies(List.of("HTML5", "CSS3", "JavaScript", "UI/UX", "Web Optimization"));
         experience.setSortOrder(10);
@@ -362,7 +426,7 @@ public final class DataSeeder implements ApplicationRunner {
         PortfolioProfile profile = new PortfolioProfile();
         profile.setFullName("Mufaddal Battiwala");
         profile.setBrand("MLB");
-        profile.setTagline("Full Stack Developer | Java + Spring Boot & Modern Web Developer");
+        profile.setTagline("I’m a full-stack developer in Kolkata.");
         profile.setPublicEmail("mufaddal.techpro@gmail.com");
         profile.setPhone("+91 907933526");
         profile.setLocation("Kolkata, India");
