@@ -47,7 +47,7 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('ProfilePage', index)
             self.assertIn('https://portfolio.example.net/work/#mufaddal-battiwala', index)
             self.assertRegex(index, r"script-src 'self' 'sha256-[A-Za-z0-9+/=]+'")
-            self.assertIn('href="./assets/favicon.svg"', index)
+            self.assertRegex(index, r'href="\./assets/favicon\.svg(?:\?[^"]+)?"')
             self.assertIn('noindex,nofollow', (build / 'admin.html').read_text())
             self.assertTrue((build / 'assets/logo.svg').exists())
 

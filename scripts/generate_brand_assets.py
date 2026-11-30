@@ -1,37 +1,95 @@
 #!/usr/bin/env python3
 from pathlib import Path
-from io import BytesIO
-import cairosvg
+
 from PIL import Image, ImageDraw, ImageFont
 
-root = Path(__file__).resolve().parents[1] / 'frontend' / 'assets'
-root.mkdir(exist_ok=True)
-paths = '''<path d="M20 72 V24 L42 50 L64 24 V72" fill="none" stroke="url(#brand)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M83 24 V72 H106" fill="none" stroke="url(#brand)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M119 72 V24 H141 C157 24 160 42 144 47 H119 M119 47 H144 C162 47 162 72 140 72 H119" fill="none" stroke="url(#brand)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'''
-base = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 96" role="img" aria-labelledby="logo-title"><title id="logo-title">MLB monogram</title><defs><linearGradient id="brand" x1="0%" y1="0%" x2="100%" y2="70%"><stop offset="0%" stop-color="#3B66F5"/><stop offset="53%" stop-color="#7A5AF8"/><stop offset="100%" stop-color="#C84B9E"/></linearGradient></defs>'''+paths+'</svg>'
-(root / 'logo.svg').write_text(base + '\n', encoding='utf-8')
-icon = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="icon-title"><title id="icon-title">MLB favicon</title><defs><linearGradient id="brand" x1="0%" y1="0%" x2="100%" y2="70%"><stop offset="0%" stop-color="#3B66F5"/><stop offset="53%" stop-color="#7A5AF8"/><stop offset="100%" stop-color="#C84B9E"/></linearGradient></defs><rect x="2" y="2" width="188" height="188" rx="40" fill="#0B0F19"/><g transform="translate(5 48)">'''+paths+'</g></svg>'
-(root / 'favicon.svg').write_text(icon + '\n', encoding='utf-8')
-for size, name in [(32,'favicon-32x32.png'),(192,'icon-192.png'),(512,'icon-512.png'),(180,'apple-touch-icon.png')]:
-    data=cairosvg.svg2png(bytestring=icon.encode(),output_width=size,output_height=size)
-    (root / name).write_bytes(data)
-Image.open(BytesIO(cairosvg.svg2png(bytestring=icon.encode(),output_width=64,output_height=64))).save(root/'favicon.ico',format='ICO',sizes=[(16,16),(32,32),(48,48),(64,64)])
-w,h=1200,630
-im=Image.new('RGB',(w,h),(11,15,25));d=ImageDraw.Draw(im)
-for x in range(w):
-    r=int(59+(200-59)*x/w);g=int(102+(75-102)*x/w);b=int(245+(158-245)*x/w)
-    d.line([(x,0),(x,10)],fill=(r,g,b),width=1)
-d.rounded_rectangle((80,105,1120,530),radius=40,fill=(19,26,42),outline=(45,56,82),width=2)
-logo=Image.open(BytesIO(cairosvg.svg2png(bytestring=icon.encode(),output_width=270,output_height=270))).convert('RGBA')
-im.paste(logo,(130,172),logo)
-try:
-    title=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',75)
-    body=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',33)
-except OSError:
-    title=ImageFont.load_default();body=ImageFont.load_default()
-d.text((465,208),'MLB Portfolio',font=title,fill=(248,250,252))
-d.text((465,331),'Mufaddal Battiwala',font=body,fill=(148,163,184))
-d.text((465,387),'Java  •  Spring Boot  •  Web',font=body,fill=(171,159,255))
-im.save(root/'og-preview.png')
-print('Generated crisp SVG logo and 6 raster assets')
+
+ASSETS = Path(__file__).resolve().parents[1] / "frontend" / "assets"
+INK = "#152B3C"
+IVORY = "#F4F3EC"
+TEAL = "#73B5A9"
+EDGE = "#496171"
+M = [(0, 36), (0, 0), (7, 0), (18, 15), (29, 0), (36, 0),
+     (36, 36), (28, 36), (28, 14), (18, 27), (8, 14), (8, 36)]
+FACET = [(18, 15), (29, 0), (36, 0), (18, 25)]
+
+
+def svg_points(points):
+    return " ".join(f"{x},{y}" for x, y in points)
+
+
+def monogram_svg():
+    return (f'<polygon points="{svg_points(M)}" fill="{IVORY}"/>\n'
+            f'    <polygon points="{svg_points(FACET)}" fill="{TEAL}"/>')
+
+
+def draw_monogram(draw, origin, scale):
+    for points, color in [(M, IVORY), (FACET, TEAL)]:
+        draw.polygon([(round(origin[0] + x * scale), round(origin[1] + y * scale))
+                      for x, y in points], fill=color)
+
+
+def make_icons():
+    logo = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 54" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">MLB monogram</title>
+  <path d="M1 1H109L119 11V53H1Z" fill="{INK}" stroke="{EDGE}" stroke-width="1.5"/>
+  <g transform="translate(9 9)">
+    {monogram_svg()}
+    <path d="M43 0H51V28H69L65 36H43Z" fill="{IVORY}"/>
+    <path fill="{IVORY}" fill-rule="evenodd" d="M73 0H90C97 0 101 4 101 10C101 14 99 17 96 18C100 19 103 22 103 27C103 33 98 36 91 36H73ZM81 7V14H90C92 14 94 13 94 10.5C94 8 92 7 90 7ZM81 21V29H90.5C94 29 95 28 95 25C95 22.5 93.5 21 90.5 21Z"/>
+  </g>
+</svg>
+'''
+    icon = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="icon-title">
+  <title id="icon-title">Mufaddal Battiwala monogram</title>
+  <rect width="48" height="48" rx="8" fill="{INK}"/>
+  <g transform="translate(7.5 7.5) scale(.9166667)">
+    {monogram_svg()}
+  </g>
+</svg>
+'''
+    (ASSETS / "logo.svg").write_text(logo, encoding="utf-8", newline="\n")
+    (ASSETS / "favicon.svg").write_text(icon, encoding="utf-8", newline="\n")
+
+    size = 1536
+    master = Image.new("RGBA", (size, size))
+    draw = ImageDraw.Draw(master)
+    unit = size / 48
+    draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=round(8 * unit), fill=INK)
+    draw_monogram(draw, (7.5 * unit, 7.5 * unit), unit * 33 / 36)
+    for pixels, name in [(32, "favicon-32x32.png"), (192, "icon-192.png"), (512, "icon-512.png")]:
+        master.resize((pixels, pixels), Image.Resampling.LANCZOS).save(ASSETS / name)
+    apple = Image.new("RGB", master.size, INK)
+    apple.paste(master, mask=master.getchannel("A"))
+    apple.resize((180, 180), Image.Resampling.LANCZOS).save(ASSETS / "apple-touch-icon.png")
+    sizes = [(n, n) for n in (16, 32, 48, 64)]
+    master.save(ASSETS / "favicon.ico", sizes=sizes)
+
+
+def font(size, bold=False):
+    candidates = ("DejaVuSans-Bold.ttf", "seguisb.ttf") if bold else ("DejaVuSans.ttf", "segoeui.ttf")
+    for name in candidates:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def make_share_preview():
+    image = Image.new("RGB", (1200, 630), IVORY)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((806, 0, 1199, 629), fill=INK)
+    draw_monogram(draw, (875, 187), 7.14)
+    draw.text((72, 64), "PORTFOLIO", font=font(26, bold=True), fill="#37665F")
+    draw.text((68, 159), "Mufaddal", font=font(92, bold=True), fill=INK)
+    draw.text((68, 262), "Battiwala", font=font(92, bold=True), fill=INK)
+    draw.text((73, 398), "Full-stack developer", font=font(42), fill=INK)
+    draw.line((73, 506, 731, 506), fill="#C2CECA", width=2)
+    draw.text((73, 532), "Java  /  Spring Boot  /  MongoDB", font=font(27), fill="#43596A")
+    image.save(ASSETS / "og-preview.png")
+
+
+if __name__ == "__main__":
+    make_icons()
+    make_share_preview()

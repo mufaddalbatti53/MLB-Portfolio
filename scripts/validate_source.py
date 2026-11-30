@@ -434,11 +434,10 @@ def check_security() -> None:
 
 def check_assets_and_deployment() -> None:
     assets = FRONTEND / "assets"
-    ET.parse(assets / "logo.svg")
-    logo = read(assets / "logo.svg")
-    for color in ["#3B66F5", "#7A5AF8", "#C84B9E"]:
-        fail(color in logo, f"logo.svg: brand gradient color {color} missing")
-    ET.parse(assets / "favicon.svg")
+    for name in ["logo.svg", "favicon.svg"]:
+        graphic = ET.parse(assets / name).getroot()
+        fills = {element.get("fill") for element in graphic.iter()}
+        fail({"#152B3C", "#F4F3EC", "#73B5A9"}.issubset(fills), f"{name}: monogram palette missing")
     ET.parse(FRONTEND / "sitemap.xml")
 
     manifest = json.loads(read(FRONTEND / "site.webmanifest"))
@@ -446,9 +445,10 @@ def check_assets_and_deployment() -> None:
     for icon in manifest["icons"]:
         src = icon["src"]
         fail(not src.startswith("/"), f"site.webmanifest: root-leading icon {src}")
-        fail((FRONTEND / src).resolve().exists(), f"site.webmanifest: missing icon {src}")
+        icon_path = local_file_for(FRONTEND / "site.webmanifest", src)
+        fail(icon_path and icon_path.is_file(), f"site.webmanifest: missing icon {src}")
 
-    for name, size in [("icon-192.png", (192, 192)), ("icon-512.png", (512, 512)),
+    for name, size in [("favicon-32x32.png", (32, 32)), ("icon-192.png", (192, 192)), ("icon-512.png", (512, 512)),
                        ("apple-touch-icon.png", (180, 180)), ("og-preview.png", (1200, 630))]:
         header = (assets / name).read_bytes()[:24]
         fail(header[:8] == bytes.fromhex("89504e470d0a1a0a") and struct.unpack(">II", header[16:24]) == size,
