@@ -60,6 +60,11 @@ async function checkLayout(browser, width, reducedMotion) {
   try {
     await open('', '.hero__copy h1');
     assert.match(await page.locator('#about').innerText(), /I go by MLB/);
+    if (width < 600) {
+      const primary = await page.locator('.hero__actions a').first().boundingBox();
+      const portrait = await page.locator('.hero-portrait').boundingBox();
+      assert.ok(primary.y + primary.height < Math.min(portrait.y, 700), 'mobile project link above fold');
+    }
     await page.locator('.case-study-trigger').first().click();
     await page.locator('#project-case-study[open]').waitFor();
     assert.match(await page.locator('#case-study-content').innerText(), /How I approached it/);
