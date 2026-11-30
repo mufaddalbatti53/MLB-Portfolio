@@ -59,7 +59,7 @@ async function checkLayout(browser, width, reducedMotion) {
 
   try {
     await open('', '.hero__copy h1');
-    assert.match(await page.locator('#about').innerText(), /I go by MLB/);
+    assert.equal(await page.locator('#about-title').innerText(), 'About me');
     if (width < 600) {
       const primary = await page.locator('.hero__actions a').first().boundingBox();
       const portrait = await page.locator('.hero-portrait').boundingBox();
@@ -67,7 +67,7 @@ async function checkLayout(browser, width, reducedMotion) {
     }
     await page.locator('.case-study-trigger').first().click();
     await page.locator('#project-case-study[open]').waitFor();
-    assert.match(await page.locator('#case-study-content').innerText(), /How I approached it/);
+    assert.match(await page.locator('#case-study-content').innerText(), /Approach/);
     await page.keyboard.press('Escape');
     if (width < 600) {
       await page.locator('#nav-toggle').click();
@@ -102,7 +102,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.locator('[data-tab="projects"]').click();
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.locator('#admin-editor-panel:not([hidden])').waitFor();
-    assert.match(await page.locator('#admin-editor-help').innerText(), /my projects/);
+    assert.match(await page.locator('#admin-editor-help').innerText(), /public case study/);
     assert.deepEqual(errors, []);
     console.log('PASS: six pages, ' + width + 'px, ' + reducedMotion);
   } finally {

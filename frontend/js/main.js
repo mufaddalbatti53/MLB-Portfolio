@@ -1,5 +1,5 @@
 import { ApiError, getBlogPosts, getExperiences, getProjects, getPublicProfile, sendContact } from './api.js';
-import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderProjects, renderSkeletons } from './ui.js?v=20261130-portfolio-v8';
+import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderProjects, renderSkeletons } from './ui.js?v=copy-2';
 import { setAnalyticsConsent, trackPageView } from './analytics.js';
 import { initTheme } from './theme.js?v=20261130-portfolio-v8';
 import { initSearch } from './search.js';
@@ -183,7 +183,7 @@ function initReceipt() {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reference || '')) return;
   receipt.textContent = reference;
   receipt.parentElement.hidden = false;
-  document.getElementById('receipt-detail').textContent = 'I appreciate your message. Keep this reference if you follow up with me.';
+  document.getElementById('receipt-detail').textContent = 'Your message was received. Save this reference for any follow-up.';
   const copy = document.getElementById('copy-reference');
   copy.hidden = false;
   copy.addEventListener('click', async () => {

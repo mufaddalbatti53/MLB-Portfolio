@@ -38,12 +38,12 @@ function loginStatus(message) {
 const tabs = ['dashboard', 'projects', 'experiences', 'blog', 'messages', 'feedback', 'profile'];
 const titles = {
   dashboard: 'Dashboard Overview',
-  projects: 'My projects',
+  projects: 'Projects',
   experiences: 'Work Experience',
-  blog: 'My writing',
-  messages: 'My inbox',
+  blog: 'Articles',
+  messages: 'Inbox',
   feedback: 'Site Feedback',
-  profile: 'My public profile'
+  profile: 'Public profile'
 };
 const resourceNames = {
   projects: 'project',
@@ -430,9 +430,9 @@ function editorTitle(type, editing) {
 }
 
 function editorHelp(type) {
-  if (type === 'projects') return 'Visitors see these details when they open one of my projects.';
-  if (type === 'experiences') return 'What I add here appears in my work timeline and portfolio search.';
-  return 'Visitors can find my published articles in the writing section.';
+  if (type === 'projects') return 'Published project details appear in the public case study.';
+  if (type === 'experiences') return 'Published roles appear in the experience section and search results.';
+  return 'Published articles appear in the writing section.';
 }
 
 function formValues(type, form) {

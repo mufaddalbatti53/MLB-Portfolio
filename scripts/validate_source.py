@@ -181,7 +181,7 @@ def check_html() -> dict[str, str]:
                    'id="owner-tagline"', 'id="experience"', 'id="experience-list"']:
         fail(marker in index, f"index.html: hero/content marker missing: {marker}")
     fail('<title>Mufaddal Battiwala | Full Stack Developer in Kolkata</title>' in index, "index.html: SEO title mismatch")
-    fail('id="about"' in index and '<h2 id="about-title">A little <span class="gradient-text">about me.' in index, "index.html: visible identity section missing")
+    fail('id="about"' in index and '<h2 id="about-title">About <span class="gradient-text">me</span>' in index, "index.html: visible identity section missing")
     structured_match = re.search(r'<script type="application/ld\+json" id="seo-structured-data">(.*?)</script>', index, re.S)
     fail(bool(structured_match), "index.html: JSON-LD missing")
     structured = json.loads(structured_match.group(1))

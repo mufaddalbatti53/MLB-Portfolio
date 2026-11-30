@@ -100,7 +100,7 @@ function workModeLabel(value) {
 export function renderExperiences(container, experiences) {
   if (!Array.isArray(experiences) || experiences.length === 0) {
     renderEmpty(container, 'Experience details coming soon',
-      'I’ll share my work experience here when it’s ready.', '↗');
+      'There are no published experience entries yet.', '↗');
     return;
   }
 
@@ -207,14 +207,14 @@ function renderCaseStudy(project) {
   content.replaceChildren();
 
   const intro = create('div', 'case-study-intro');
-  intro.append(create('p', 'case-study-kicker', 'My project notes'));
+  intro.append(create('p', 'case-study-kicker', 'Case study'));
   intro.append(create('p', 'case-study-summary', project.summary || 'Project overview'));
   content.append(intro);
 
-  const problem = caseStudySection('What I set out to solve', project.problemStatement || project.description);
+  const problem = caseStudySection('The problem', project.problemStatement || project.description);
   if (problem) content.append(problem);
 
-  const architecture = caseStudySection('How I approached it', project.architectureOverview || project.description);
+  const architecture = caseStudySection('Approach', project.architectureOverview || project.description);
   if (architecture) content.append(architecture);
 
   const flow = architectureFlow(project.architectureFlow);
@@ -291,7 +291,7 @@ function bindCaseStudyDialog() {
 export function renderProjects(container, projects) {
   if (!Array.isArray(projects) || projects.length === 0) {
     renderEmpty(container, 'The next project is taking shape',
-      'I’ll share my next project here.');
+      'There are no published projects yet.');
     return;
   }
 
@@ -351,7 +351,7 @@ export function renderProjects(container, projects) {
 export function renderBlogPosts(container, posts) {
   if (!Array.isArray(posts) || posts.length === 0) {
     renderEmpty(container, 'Articles are on their way',
-      'I’ll post my technical notes here.', '✎');
+      'There are no published articles yet.', '✎');
     return;
   }
 

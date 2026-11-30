@@ -31,6 +31,7 @@ public final class DataSeeder implements ApplicationRunner {
     private static final String CASE_STUDY_SEED_VERSION = "mlb_project_case_studies_v2";
     private static final String PROFILE_IDENTITY_SEED_VERSION = "mlb_profile_identity_v3";
     private static final String PORTFOLIO_COPY_VERSION = "mlb_first_person_copy_v5";
+    private static final String EDITORIAL_COPY_VERSION = "mlb_editorial_copy_v6";
     private static final Pattern BCRYPT = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
     private static final int MIN_SIGNING_KEY_BYTES = 32;
 
@@ -123,6 +124,10 @@ public final class DataSeeder implements ApplicationRunner {
 
         if (experiences.count() == 0) {
             experiences.save(initialExperience(now));
+        }
+        if (!states.existsById(EDITORIAL_COPY_VERSION)) {
+            polishPublishedCopy(now);
+            states.save(new BootstrapState(EDITORIAL_COPY_VERSION, now));
         }
     }
 
@@ -263,6 +268,59 @@ public final class DataSeeder implements ApplicationRunner {
                 "Developed and maintained responsive web interfaces and structured order-processing workflows, including the WGS Order Processing web application (oder.webgraphicsstudio.in).",
                 "Delivered front-end UI/UX components, client-side form validation, and performance optimizations in a remote, part-time engineering workflow."
             ), internship.getHighlights(), now);
+    }
+
+    private void polishPublishedCopy(Instant now) {
+        correctSeedField("mlb-full-stack-portfolio", "summary",
+            "I built this portfolio with its own content editor. I can publish a case study, read an inquiry and check whether the API is healthy.",
+            "A full-stack portfolio with a custom editor for publishing case studies, an inbox for contact messages, and API health monitoring.");
+        correctSeedField("mlb-full-stack-portfolio", "description",
+            "I wrote the browser interface in vanilla JavaScript and the admin API in Spring Boot. MongoDB stores the content I publish.",
+            "I built the browser interface in vanilla JavaScript and the admin API in Spring Boot. MongoDB stores the published content.");
+        correctSeedField("mlb-full-stack-portfolio", "problemStatement",
+            "I wanted to edit projects without rebuilding the site and give visitors a receipt when they send me a message.",
+            "The portfolio needed a way to publish updates without a site redeploy and give visitors a reference after sending a message.");
+        correctSeedField("mlb-full-stack-portfolio", "architectureOverview",
+            "I serve the frontend from GitHub Pages and run my Java 21 API on Render. I store content in MongoDB Atlas, limit repeated requests and use short-lived sessions for my admin panel. GitHub Actions checks each release.",
+            "GitHub Pages serves the frontend, Render runs the Java 21 API, and MongoDB Atlas stores the data. Rate limits curb repeated requests, admin sessions are short-lived, and GitHub Actions runs the release checks.");
+
+        correctSeedField("complisca-prototype", "summary",
+            "I explored how an officer could review a synthetic AICTE application, inspect the extracted fields and decide what needs another look.",
+            "A prototype that helps officers review sample AICTE applications, inspect extracted fields, and follow up on flagged issues.");
+        correctSeedField("complisca-prototype", "description",
+            "I connected a React interface to a FastAPI backend so an officer can review extracted document fields in one place.",
+            "A React interface connects to a FastAPI backend so officers can review extracted document fields in one place.");
+        correctSeedField("complisca-prototype", "problemStatement",
+            "I wanted to see whether a reviewer could trace a flagged issue back to the uploaded document before making a decision.",
+            "Reviewers need to trace flagged issues back to the uploaded documents before making an approval decision.");
+        correctSeedField("complisca-prototype", "architectureOverview",
+            "I connected uploads, OCR and rule checks to an officer review queue. The prototype flags possible issues. The officer verifies them and makes the final decision.",
+            "Uploaded documents go through optical character recognition (OCR) and rule checks. Flagged items appear in a review queue, where an officer verifies the findings and makes the final decision.");
+
+        correctSeedField("wgs-order-processing", "summary",
+            "At Web Graphics Studio, I worked on the screens and validation for print orders as jobs moved from production to quality review.",
+            "During an internship at Web Graphics Studio, I worked on the forms and validation for tracking print jobs from production through quality review.");
+        correctSeedField("wgs-order-processing", "description",
+            "I contributed to a responsive order-processing interface built with HTML, CSS and JavaScript.",
+            "The order interface uses HTML, CSS, and JavaScript and adapts to phones and desktop screens.");
+        correctSeedField("wgs-order-processing", "problemStatement",
+            "I needed the order forms to work on phones and desktops while keeping each job’s status clear.",
+            "Staff needed order forms that work across screen sizes and make each job’s status easy to find.");
+        correctSeedField("wgs-order-processing", "architectureOverview",
+            "During my Web Graphics Studio internship I worked on the responsive order interface and form validation. In the order workflow, a passed inspection routes the job to billing. A failed inspection records the reason and sends it back to the production partner.",
+            "The order form checks inputs before submission. After inspection, approved jobs go to billing. Jobs that fail inspection go back to the production partner with a reason.");
+
+        updateOriginalField(PortfolioProfile.class, Criteria.where("_id").is("owner"), "tagline",
+            "I’m a full-stack developer in Kolkata.", "Full-stack developer based in Kolkata", now);
+
+        Experience internship = initialExperience(now);
+        updateOriginalField(Experience.class, Criteria.where("company").is(internship.getCompany()).and("role").is(internship.getRole()), "summary",
+            internship.getSummary(), "Remote internship focused on the responsive interface for processing print orders.", now);
+        updateOriginalField(Experience.class, Criteria.where("company").is(internship.getCompany()).and("role").is(internship.getRole()), "highlights",
+            internship.getHighlights(), List.of(
+                "Maintained the screens staff use to enter orders and track their progress.",
+                "Built form controls, added client-side validation, and worked on frontend performance."
+            ), now);
     }
 
     private void updateOriginalField(Class<?> type, Criteria record, String field, Object original, Object replacement, Instant now) {
