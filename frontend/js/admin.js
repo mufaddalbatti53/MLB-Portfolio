@@ -152,6 +152,9 @@ async function loadList(type) {
     }
 
     const card = pillCard(heading, description, detail);
+    if (type === 'messages' && item.referenceId) {
+      card.append(element('small', '', 'Receipt ' + item.referenceId));
+    }
     const actions = element('div', 'admin-card__actions');
 
     if (type === 'projects') {

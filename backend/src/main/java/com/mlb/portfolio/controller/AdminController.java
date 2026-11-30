@@ -25,7 +25,7 @@ public class AdminController {
     @PutMapping("/projects/{id}") public AdminProjectResponse updateProject(@PathVariable String id,@Valid @RequestBody AdminProjectRequest dto){return service.saveProject(id,dto);}
     public record ProjectPatch(Boolean published,Boolean featured,@Min(0) @Max(100000) Integer sortOrder){}
     @PatchMapping("/projects/{id}") public AdminProjectResponse patchProject(@PathVariable String id,@Valid @RequestBody ProjectPatch patch){return service.patchProject(id,patch.published(),patch.featured(),patch.sortOrder());}
-    public record ReorderRequest(@Size(min=1,max=100) List<String> ids){}
+    public record ReorderRequest(@Size(min=1,max=100) List<@jakarta.validation.constraints.NotBlank String> ids){}
     @PatchMapping("/projects/order") public Map<String,String> reorder(@Valid @RequestBody ReorderRequest request){service.reorder(request.ids());return Map.of("status","reordered");}
     @DeleteMapping("/projects/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deleteProject(@PathVariable String id){service.deleteProject(id);}
     @GetMapping("/blog") public Page<AdminBlogResponse> blogs(@RequestParam(defaultValue="0") @Min(0) int page,@RequestParam(defaultValue="20") @Min(1) @Max(50) int size){return service.blogs(page,size);}

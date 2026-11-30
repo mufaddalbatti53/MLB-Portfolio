@@ -2,18 +2,34 @@ services:
   mongo:
     image: mongo:7.0
     restart: unless-stopped
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        key=/data/configdb/replica.key
+        if [ ! -s "$$key" ]; then
+          umask 077
+          openssl rand -base64 48 > "$$key"
+        fi
+        chown mongodb:mongodb "$$key"
+        chmod 400 "$$key"
+        exec docker-entrypoint.sh mongod --bind_ip_all --replSet portfolio --keyFile "$$key"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?Set MONGO_ROOT_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}
     volumes:
       - mongo_data:/data/db
+      - mongo_config:/data/configdb
     networks: [private]
     healthcheck:
       test:
         - CMD-SHELL
         - >-
           mongosh --quiet -u "$${MONGO_INITDB_ROOT_USERNAME}" -p "$${MONGO_INITDB_ROOT_PASSWORD}"
-          --authenticationDatabase admin --eval 'db.adminCommand({ping:1}).ok' | grep -q 1
+          --authenticationDatabase admin --eval 'try { rs.status() } catch (e) {
+          if (e.code === 94) rs.initiate({_id:"portfolio",members:[{_id:0,host:"mongo:27017"}]});
+          else throw e;
+          } quit(db.hello().isWritablePrimary ? 0 : 1)'
       interval: 15s
       timeout: 8s
       retries: 10
@@ -82,3 +98,4 @@ networks:
         - subnet: 172.29.77.0/24
 volumes:
   mongo_data:
+  mongo_config:

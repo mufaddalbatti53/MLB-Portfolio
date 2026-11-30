@@ -83,11 +83,17 @@ async function populateSections() {
       .catch(() => renderEmpty(experience, 'Unable to load experience',
         'The experience feed is temporarily unavailable. Please try again later.', '!'));
   }
-  if (blog) {
-    renderSkeletons(blog, 3);
-    getBlogPosts().then((data) => renderBlogPosts(blog, data))
-      .catch(() => renderEmpty(blog, 'Unable to load articles',
-        'The article feed is temporarily unavailable. Please check again later.', '!'));
+  const writingLinks = document.querySelectorAll('[data-writing-link]');
+  if (blog || writingLinks.length) {
+    getBlogPosts(blog ? 3 : 1).then((posts) => {
+      if (!Array.isArray(posts) || !posts.length) return;
+      if (blog) {
+        renderBlogPosts(blog, posts);
+        document.getElementById('blog').hidden = false;
+        if (location.hash === '#blog') document.getElementById('blog').scrollIntoView();
+      }
+      writingLinks.forEach(link => { link.hidden = false; });
+    }).catch(() => { /* Writing becomes visible once published articles are available. */ });
   }
 }
 

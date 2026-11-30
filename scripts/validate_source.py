@@ -486,7 +486,7 @@ def check_assets_and_deployment() -> None:
 def check_content_and_markers() -> None:
     seed = read(ROOT / "backend/src/main/java/com/mlb/portfolio/config/DataSeeder.java")
     for value in ["Mufaddal Battiwala", "Netaji Subhash Engineering College", "mufaddal.techpro@gmail.com",
-                  "mufaddalbatti53", "mufaddal-tech", "Complisca Prototype", "WGS Order Processing",
+                  "mufaddalbatti53", "mufaddal-tech", "CompliScan Prototype", "WGS Order Processing",
                   "Software Developer Intern", "Web Graphics Studio", "Remote (Work From Home)",
                   "LocalDate.parse(\"2026-01-01\")", "LocalDate.parse(\"2026-06-30\")"]:
         fail(value in seed or value in read(FRONTEND / "index.html"), f"verified content missing: {value}")

@@ -110,6 +110,11 @@ public final class DataSeeder implements ApplicationRunner {
             states.save(new BootstrapState(PROFILE_IDENTITY_SEED_VERSION, now));
         }
 
+        if (!states.existsById("portfolio_case_study_corrections_v4")) {
+            correctPublishedCaseStudies();
+            states.save(new BootstrapState("portfolio_case_study_corrections_v4", now));
+        }
+
         if (experiences.count() == 0) {
             experiences.save(initialExperience(now));
         }
@@ -150,6 +155,57 @@ public final class DataSeeder implements ApplicationRunner {
         mongo.updateMulti(missingVersion, initialVersion, Experience.class);
     }
 
+    private void correctSeedField(String slug, String field, Object previous, Object replacement) {
+        Query original = Query.query(Criteria.where("slug").is(slug).and(field).is(previous));
+        mongo.updateFirst(original, new Update().set(field, replacement).set("updatedAt", clock.instant()), Project.class);
+    }
+
+    private void correctPublishedCaseStudies() {
+        String slug;
+        slug = "mlb-full-stack-portfolio";
+        correctSeedField(slug, "githubUrl",
+            "https://github.com/mufaddalbatti53",
+            "https://github.com/mufaddalbatti53/MLB-Portfolio");
+        correctSeedField(slug, "keyMetrics",
+            List.of("Zero Frontend Frameworks", "HMAC + TTL Rate Limiting", "100% XSS-Safe DOM", "Automated CI/CD"),
+            List.of("Owner-managed case studies", "Contact receipts and an owner inbox", "Revocable admin sessions"));
+        slug = "complisca-prototype";
+        correctSeedField(slug, "title",
+            "Complisca Prototype",
+            "CompliScan Prototype");
+        correctSeedField(slug, "githubUrl",
+            "https://github.com/prototype-complisca",
+            "https://github.com/mufaddalbatti53/prototype-complisca");
+        correctSeedField(slug, "technologies",
+            List.of("JavaScript", "Compliance Workflow", "OCR Integration", "Web App"),
+            List.of("React", "FastAPI", "SQLAlchemy", "Gemini"));
+        correctSeedField(slug, "summary",
+            "An end-to-end compliance workflow prototype that turns uploaded documents into OCR-driven checks, alerts, and an approval path.",
+            "A prototype for reviewing synthetic AICTE applications. Officers can inspect extracted document fields and review flagged issues before deciding on approval.");
+        correctSeedField(slug, "description",
+            "A JavaScript-based prototype that connects document upload, OCR extraction, compliance alerts, and officer verification in one workflow.",
+            "A React interface and FastAPI backend connect document extraction with an officer review queue.");
+        slug = "wgs-order-processing";
+        correctSeedField(slug, "githubUrl",
+            "https://github.com/WGS-Order-Processing",
+            "https://github.com/mufaddalbatti53/WGS-Order-Processing");
+        correctSeedField(slug, "liveUrl",
+            "https://webgraphicsstudio.in",
+            "https://oder.webgraphicsstudio.in/");
+        correctSeedField(slug, "summary",
+            "A responsive order-management workflow built with HTML, CSS, and JavaScript for a live production website.",
+            "A print order moves from production to inspection. When quality staff approve it, billing receives the order and the handoff appears on its timeline.");
+        correctSeedField(slug, "architectureOverview",
+            "Responsive HTML/CSS/JavaScript client → order form and validation → order-processing workflow → production web deployment at webgraphicsstudio.in.",
+            "During my Web Graphics Studio internship I worked on the responsive order interface and form validation. In the order workflow, a passed inspection routes the job to billing. A failed inspection records the reason and sends it back to the production partner.");
+        correctSeedField(slug, "architectureFlow",
+            List.of("Responsive order interface", "Client-side validation", "Order-processing workflow", "Production web deployment"),
+            List.of("Production submits the job", "Quality staff inspect the work", "Pass: release to billing", "Fail: return to partner with a reason"));
+        correctSeedField(slug, "keyMetrics",
+            List.of("Live Production Deployment", "Responsive Mobile Order Flow", "Vanilla JavaScript UI"),
+            List.of("Quality decisions recorded on the order timeline", "Billing receives approved work", "Production partners see why work was returned"));
+    }
+
     private void seedCaseStudies(Instant now) {
         upsertCaseStudy(
             "mlb-full-stack-portfolio",
@@ -166,14 +222,9 @@ public final class DataSeeder implements ApplicationRunner {
                 "HMAC rate limiting and revocable Bearer JWT auth",
                 "GitHub Actions CI and health monitoring"
             ),
-            List.of(
-                "Zero Frontend Frameworks",
-                "HMAC + TTL Rate Limiting",
-                "100% XSS-Safe DOM",
-                "Automated CI/CD"
-            ),
+            List.of("Owner-managed case studies", "Contact receipts and an owner inbox", "Revocable admin sessions"),
             List.of("Java 21", "Spring Boot", "MongoDB", "Vanilla JavaScript", "Nginx", "GitHub Actions"),
-            "https://github.com/mufaddalbatti53",
+            "https://github.com/mufaddalbatti53/MLB-Portfolio",
             null,
             5,
             now
@@ -181,9 +232,9 @@ public final class DataSeeder implements ApplicationRunner {
 
         upsertCaseStudy(
             "complisca-prototype",
-            "Complisca Prototype",
-            "An end-to-end compliance workflow prototype that turns uploaded documents into OCR-driven checks, alerts, and an approval path.",
-            "A JavaScript-based prototype that connects document upload, OCR extraction, compliance alerts, and officer verification in one workflow.",
+            "CompliScan Prototype",
+            "A prototype for reviewing synthetic AICTE applications. Officers can inspect extracted document fields and review flagged issues before deciding on approval.",
+            "A React interface and FastAPI backend connect document extraction with an officer review queue.",
             "Manual compliance review can scatter document checks, alerting, and approvals across disconnected steps, making it harder to track what still needs officer verification.",
             "Browser upload workflow → OCR extraction → rule-driven compliance checks → alert generation → approval workflow, with officer verification retained as the final human decision point.",
             List.of(
@@ -199,8 +250,8 @@ public final class DataSeeder implements ApplicationRunner {
                 "Automated Compliance Alerts",
                 "Officer Verification Workflow"
             ),
-            List.of("JavaScript", "Compliance Workflow", "OCR Integration", "Web App"),
-            "https://github.com/prototype-complisca",
+            List.of("React", "FastAPI", "SQLAlchemy", "Gemini"),
+            "https://github.com/mufaddalbatti53/prototype-complisca",
             null,
             10,
             now
@@ -209,24 +260,15 @@ public final class DataSeeder implements ApplicationRunner {
         upsertCaseStudy(
             "wgs-order-processing",
             "WGS Order Processing",
-            "A responsive order-management workflow built with HTML, CSS, and JavaScript for a live production website.",
+            "A print order moves from production to inspection. When quality staff approve it, billing receives the order and the handoff appears on its timeline.",
             "A lightweight browser application that organizes order intake and processing without introducing a frontend framework dependency.",
             "Order intake and status handling need a responsive workflow that keeps order information organized across desktop and mobile without relying on a heavy frontend framework.",
-            "Responsive HTML/CSS/JavaScript client → order form and validation → order-processing workflow → production web deployment at webgraphicsstudio.in.",
-            List.of(
-                "Responsive order interface",
-                "Client-side validation",
-                "Order-processing workflow",
-                "Production web deployment"
-            ),
-            List.of(
-                "Live Production Deployment",
-                "Responsive Mobile Order Flow",
-                "Vanilla JavaScript UI"
-            ),
+            "During my Web Graphics Studio internship I worked on the responsive order interface and form validation. In the order workflow, a passed inspection routes the job to billing. A failed inspection records the reason and sends it back to the production partner.",
+            List.of("Production submits the job", "Quality staff inspect the work", "Pass: release to billing", "Fail: return to partner with a reason"),
+            List.of("Quality decisions recorded on the order timeline", "Billing receives approved work", "Production partners see why work was returned"),
             List.of("HTML", "CSS", "JavaScript", "Order Management System"),
-            "https://github.com/WGS-Order-Processing",
-            "https://webgraphicsstudio.in",
+            "https://github.com/mufaddalbatti53/WGS-Order-Processing",
+            "https://oder.webgraphicsstudio.in/",
             20,
             now
         );

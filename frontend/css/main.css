@@ -611,3 +611,14 @@ body { background: var(--surface-base); }
 @media (prefers-reduced-motion: no-preference) {
   .workspace-enter { animation: workspace-enter .35s ease-out both; }
 }
+
+[data-writing-link][hidden], #blog[hidden], .project-card__visual[hidden] { display: none; }
+.project-card__visual:has(.project-preview-steps) {
+  height: auto; min-height: 150px; justify-content: flex-start; padding: 1rem 1.5rem;
+}
+.project-preview-steps {
+  display: grid; gap: .45rem; margin: 0; padding-inline-start: 1.5rem;
+  font: 500 .875rem/1.45 var(--font-code); color: var(--text-primary);
+}
+.project-preview-steps li { padding-inline-start: .4rem; overflow-wrap: anywhere; }
+.project-preview-steps li::marker { color: var(--link-accent); }

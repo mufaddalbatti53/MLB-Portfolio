@@ -17,12 +17,14 @@ public class AdminContentService {
     private final ProjectRepository projects;
     private final BlogPostRepository blogs;
     private final ContactMessageRepository messages;
+    private final ContactQueueRepository queue;
     private final PortfolioProfileRepository profiles;
     private final RateLimitStatsRepository rateLimits;
     private final ContentSanitizer clean;
     private final ProjectMapper projectMapper;
-    public AdminContentService(ProjectRepository projects,BlogPostRepository blogs,ContactMessageRepository messages,
+    public AdminContentService(ContactQueueRepository queue, ProjectRepository projects,BlogPostRepository blogs,ContactMessageRepository messages,
         PortfolioProfileRepository profiles,RateLimitStatsRepository rateLimits,ContentSanitizer clean,ProjectMapper projectMapper){
+        this.queue = queue;
         this.projects=projects;this.blogs=blogs;this.messages=messages;this.profiles=profiles;this.rateLimits=rateLimits;this.clean=clean;this.projectMapper=projectMapper;
     }
     public java.util.Map<String,Long> dashboard(){return java.util.Map.of(
@@ -55,9 +57,17 @@ public class AdminContentService {
         if(sortOrder!=null){if(sortOrder<0||sortOrder>100000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid order");p.setSortOrder(sortOrder);}
         p.setUpdatedAt(Instant.now());return projectMapper.toAdmin(projects.save(p));
     }
+    @org.springframework.transaction.annotation.Transactional
     public void reorder(List<String> ids){
         if(ids==null||ids.isEmpty()||ids.size()>100||ids.stream().distinct().count()!=ids.size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid order list");
-        for(int i=0;i<ids.size();i++){Project p=requireProject(ids.get(i));p.setSortOrder((i+1)*10);p.setUpdatedAt(Instant.now());projects.save(p);}
+        List<Project> ordered = ids.stream().map(this::requireProject).toList();
+        Instant now = Instant.now();
+        for (int i = 0; i < ordered.size(); i++) {
+            Project project = ordered.get(i);
+            project.setSortOrder((i + 1) * 10);
+            project.setUpdatedAt(now);
+            projects.save(project);
+        }
     }
     public void deleteProject(String id){requireProject(id);projects.deleteById(id);}
     private Project requireProject(String id){return projects.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Project not found"));}
@@ -84,13 +94,15 @@ public class AdminContentService {
     private BlogPost requireBlog(String id){return blogs.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Blog not found"));}
     public Page<AdminMessageResponse> messages(int page,int size){return messages.findAllByOrderByCreatedAtDesc(PageRequest.of(page,size)).map(AdminMessageResponse::from);}
     public AdminMessageResponse messageStatus(String id,ContactMessage.InboxStatus status){
-        ContactMessage m=requireMessage(id);m.setInboxStatus(status);m.setReviewedAt(Instant.now());return AdminMessageResponse.from(messages.save(m));
+        return queue.changeInboxStatus(id, status, Instant.now()).map(AdminMessageResponse::from)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
     }
     public AdminMessageResponse retry(String id){
-        ContactMessage m=requireMessage(id);
-        if(m.getNotificationStatus()==ContactMessage.NotificationStatus.PROCESSING) throw new ResponseStatusException(HttpStatus.CONFLICT,"Delivery in progress");
-        m.setNotificationAttempts(0);m.setNotificationStatus(ContactMessage.NotificationStatus.PENDING);
-        m.setNextNotificationAt(Instant.now());return AdminMessageResponse.from(messages.save(m));
+        return queue.retryFailed(id, Instant.now()).map(AdminMessageResponse::from)
+            .orElseThrow(() -> {
+                requireMessage(id);
+                return new ResponseStatusException(HttpStatus.CONFLICT, "Only failed deliveries can be retried");
+            });
     }
     public void deleteMessage(String id){requireMessage(id);messages.deleteById(id);}
     private ContactMessage requireMessage(String id){return messages.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Message not found"));}

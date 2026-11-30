@@ -173,7 +173,7 @@ function architectureFlow(values) {
   if (!steps.length) return null;
 
   const section = create('section', 'case-study-section');
-  section.append(create('h3', '', 'Architecture Flow'));
+  section.append(create('h3', '', 'How it works'));
   const list = create('ol', 'architecture-flow');
   steps.forEach((step, index) => {
     const item = create('li', 'architecture-flow__step');
@@ -191,7 +191,7 @@ function metricGrid(values) {
   if (!metrics.length) return null;
 
   const section = create('section', 'case-study-section');
-  section.append(create('h3', '', 'Key Metrics'));
+  section.append(create('h3', '', 'What it delivers'));
   const grid = create('div', 'case-study-metrics');
   metrics.forEach((metric) => grid.append(create('span', 'case-study-metric', metric)));
   section.append(grid);
@@ -312,16 +312,17 @@ export function renderProjects(container, projects) {
       image.loading = 'lazy';
       image.decoding = 'async';
       visual.append(image);
+    } else if (Array.isArray(project.architectureFlow) && project.architectureFlow.length) {
+      const steps = create('ol', 'project-preview-steps');
+      steps.setAttribute('aria-label', 'Workflow preview');
+      project.architectureFlow.slice(0, 3).forEach(step => steps.append(create('li', '', step)));
+      visual.append(steps);
     } else {
-      const glyph = create('span', 'project-card__glyph', '</>');
-      glyph.setAttribute('aria-hidden', 'true');
-      visual.append(glyph);
+      visual.hidden = true;
     }
 
     const body = create('div', 'project-card__body');
-    const projectLabel = create('div', 'workspace-card-label', project.slug ? `project / ${project.slug}` : 'project');
     append(body,
-      projectLabel,
       create('h3', '', project.title || 'Untitled project'),
       create('p', '', project.summary || 'Project overview unavailable.'),
       tagsRow(project.technologies));

@@ -18,6 +18,12 @@ import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
 @Configuration
 public class MongoIndexConfig {
     @Bean
+    public org.springframework.data.mongodb.MongoTransactionManager transactionManager(
+            org.springframework.data.mongodb.MongoDatabaseFactory factory) {
+        return new org.springframework.data.mongodb.MongoTransactionManager(factory);
+    }
+
+    @Bean
     @Order(0)
     public ApplicationRunner ensureIndexes(MongoTemplate mongo, MongoMappingContext context) {
         return args -> {

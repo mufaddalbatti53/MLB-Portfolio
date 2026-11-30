@@ -151,7 +151,7 @@ The project is designed for the repository path `/MLB-Portfolio/`; navigational 
 1. Open the GitHub repository **Settings → Secrets and variables → Actions → Variables**.
 2. Create the repository variable `MLB_API_ORIGIN` with the exact Render origin copied in the previous section.
 3. Open **Settings → Pages** and choose **GitHub Actions** as the source.
-4. Push a change under `frontend/**` to `main`, or manually run **Deploy frontend to GitHub Pages**.
+4. Push to `main`, or run **MLB Portfolio CI** manually on `main`. Pages publishes the same commit only after the frontend and backend checks pass.
 5. The workflow copies `frontend/` into the Pages artifact, injects the exact Render API origin into the `mlb-api-origin` meta tag, replaces canonical project URLs using GitHub Pages metadata, and narrows `connect-src` to that exact Render origin.
 6. Open `https://mufaddalbatti53.github.io/MLB-Portfolio/` and verify the portrait, Light/Dusk/Dark theme switch, search, feedback dialog, case-study dialog, contact form, and admin page.
 
@@ -295,7 +295,7 @@ The `main` branch CI performs Java 21 tests against a MongoDB 7 service, HTML va
 Initial data includes the verified public profile for Mufaddal Battiwala, education at Netaji Subhash Engineering College in Kolkata, and recruiter-facing case studies for:
 
 - MLB Full-Stack Portfolio & Custom CMS
-- Complisca Prototype
+- CompliScan Prototype
 - WGS Order Processing
 
 A versioned bootstrap migration also replaces legacy generic owner GitHub, LinkedIn, and site URLs with the current verified profile URLs without overwriting unrelated later admin edits.
@@ -305,3 +305,5 @@ A versioned bootstrap migration also replaces legacy generic owner GitHub, Linke
 Follow every step in [`donebyme.md`](./donebyme.md). Do not publish until Atlas, Render, Pages, health monitoring, contact/feedback submission, and admin login have all been exercised from the actual production origins.
 
 > **Engineering note:** This README treats deployment identity, secrets, API origins, and runtime verification as explicit operator responsibilities rather than hiding them inside source code. The split-stack design keeps the static frontend independently deployable while preserving authenticated administrative control and server-side security boundaries.
+
+Bulk project reordering uses a MongoDB transaction. Atlas and the bundled Compose stack support this endpoint. The Compose MongoDB service initializes a single-member replica set and keeps its internal key in a dedicated volume. For local contact-to-inbox and queue integration tests, use the disposable replica set setup in the CI workflow.
