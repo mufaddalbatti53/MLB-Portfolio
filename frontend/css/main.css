@@ -215,6 +215,7 @@ h1, h2, h3, p { margin-top: 0; }
 
 .site-header { background: var(--header-bg); }
 .brand__svg { width: 62px; height: 39px; flex-shrink: 0; }
+[data-theme="dark"] .brand__svg { filter: brightness(0) invert(.95); }
 .header-utilities { display: flex; align-items: center; gap: 7px; margin-left: auto; }
 .utility-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 39px; height: 39px; padding: 6px 9px; border: 1px solid var(--border-subtle); background: var(--surface-card); border-radius: 11px; color: var(--text-main); font-size: .77rem; }
 .utility-button:hover { border-color: var(--brand-violet); }

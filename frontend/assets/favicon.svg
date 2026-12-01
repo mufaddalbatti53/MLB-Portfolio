@@ -2,7 +2,6 @@
   <title id="icon-title">Mufaddal Battiwala monogram</title>
   <rect width="48" height="48" rx="8" fill="#152B3C"/>
   <g transform="translate(7.5 7.5) scale(.9166667)">
-    <polygon points="0,36 0,0 7,0 18,15 29,0 36,0 36,36 28,36 28,14 18,27 8,14 8,36" fill="#F4F3EC"/>
-    <polygon points="18,15 29,0 36,0 18,25" fill="#73B5A9"/>
+    <polygon points="0,36 0,0 7,0 18,18 29,0 36,0 36,36 29,36 29,12 18,30 7,12 7,36" fill="#F4F3EC"/>
   </g>
 </svg>

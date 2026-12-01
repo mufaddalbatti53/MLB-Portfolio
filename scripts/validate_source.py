@@ -436,8 +436,9 @@ def check_assets_and_deployment() -> None:
     assets = FRONTEND / "assets"
     for name in ["logo.svg", "favicon.svg"]:
         graphic = ET.parse(assets / name).getroot()
-        fills = {element.get("fill") for element in graphic.iter()}
-        fail({"#152B3C", "#F4F3EC", "#73B5A9"}.issubset(fills), f"{name}: monogram palette missing")
+        fills = {element.attrib["fill"] for element in graphic.iter() if "fill" in element.attrib}
+        expected = {"#152B3C"} if name == "logo.svg" else {"#152B3C", "#F4F3EC"}
+        fail(fills == expected, f"{name}: incorrect monogram colors")
     ET.parse(FRONTEND / "sitemap.xml")
 
     manifest = json.loads(read(FRONTEND / "site.webmanifest"))
