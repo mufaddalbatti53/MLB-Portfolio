@@ -105,7 +105,13 @@ async function refreshProjects() {
     if (location.hash.startsWith('#project-')) openCaseStudyFromHash();
   } catch {
     if (request !== projectRequest) return;
-    status.textContent = 'The project feed is unavailable. Please try again.';
+    status.textContent = 'The projects server is asleep or down. Try again in a bit, or check my GitHub.';
+    const github = document.querySelector('[data-profile-github]');
+    if (github && !github.hidden) {
+      const link = el('a','my GitHub');
+      link.href = github.href;
+      status.replaceChildren('The projects server is asleep or down. Try again in a bit, or check ',link,'.');
+    }
     byId('retry-projects').hidden = false;
   }
 }

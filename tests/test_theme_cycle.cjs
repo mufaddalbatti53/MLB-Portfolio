@@ -39,7 +39,7 @@ controller = createController(false);
 assert.equal(controller.element.dataset.theme, 'dusk');
 for (const mode of ['dusk','dark','paper','dusk']) {
   assert.equal(controller.element.dataset.theme, mode);
-  assert.equal(controller.toggle.caption.textContent, ({paper:'Paper',dusk:'Velvet',dark:'Pine'})[mode]);
+  assert.equal(controller.toggle.caption.textContent, ({paper:'Light',dusk:'Dark',dark:'Green'})[mode]);
   controller.click(controller.toggle);
 }
 for (const [mode, color] of Object.entries(colors)) {

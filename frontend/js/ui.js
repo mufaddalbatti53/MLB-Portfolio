@@ -151,7 +151,8 @@ export function renderExperiences(container, experiences) {
         } else { item.textContent = value; }
         list.append(item);
       }
-      // TODO(mufaddal): confirm Nazafat's stack, the Payment Tracker's purpose, and your role on both products.
+      // TODO(mufaddal): Nazafat stack and role.
+      // TODO(mufaddal): Payment Tracker purpose/role.
       card.append(list);
     }
 
@@ -232,7 +233,7 @@ function renderCaseStudy(project) {
   if (architecture) content.append(architecture);
 
   if (['mlb-full-stack-portfolio','complisca-prototype'].includes(project.slug)) {
-    // TODO(mufaddal): review both first-person difficulty drafts before treating them as final.
+    // TODO(mufaddal): Confirm difficulty drafts.
     const challenge = caseStudySection('What was hard', project.description);
     if (challenge) content.append(challenge);
   }
