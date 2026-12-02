@@ -1,18 +1,23 @@
-import { ApiError, getBlogPosts, getExperiences, getProjects, getPublicProfile, sendContact } from './api.js';
-import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderProjects, renderSkeletons } from './ui.js?v=copy-2';
+import { ApiError, getBlogPosts, getExperiences, getPublicProfile, sendContact } from './api.js';
+import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderSkeletons } from './ui.js?v=folio-1';
 import { setAnalyticsConsent, trackPageView } from './analytics.js';
-import { initTheme } from './theme.js?v=20261130-portfolio-v8';
+import { initTheme } from './theme.js?v=folio-1';
 import { initSearch } from './search.js';
 import { initFeedback } from './feedback.js';
 
 
+let profileGeneration = 0;
 async function populateProfile() {
+  const generation = ++profileGeneration;
   try {
     const owner = await getPublicProfile();
+    if (generation !== profileGeneration) return;
     const name = document.getElementById('owner-name');
     const tagline = document.getElementById('owner-tagline');
     if (name && owner.fullName) name.textContent = owner.fullName;
-    if (tagline && owner.tagline) tagline.textContent = owner.tagline;
+    if (tagline) tagline.textContent = owner.tagline || 'Full-stack developer';
+    const brand = document.querySelector('[data-profile-brand]');
+    if (brand) brand.textContent = owner.brand || 'MLB.';
     document.querySelectorAll('[data-profile-email]').forEach(link => {
       if (typeof owner.publicEmail === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner.publicEmail)) {
         link.textContent = owner.publicEmail; link.href = `mailto:${owner.publicEmail}`;
@@ -22,23 +27,29 @@ async function populateProfile() {
       if (owner.location) node.textContent = owner.location;
     });
     document.querySelectorAll('[data-profile-phone]').forEach(link => {
+      link.hidden = true;
       if (typeof owner.phone === 'string' && /^[+0-9 ()-]{7,30}$/.test(owner.phone)) {
-        link.textContent = owner.phone; link.href = `tel:${owner.phone.replace(/[^+0-9]/g,'')}`;
+        link.hidden = false; link.textContent = owner.phone; link.href = `tel:${owner.phone.replace(/[^+0-9]/g,'')}`;
       }
     });
     const applyHttpsProfileLink = (selector, value) => {
+      const links = document.querySelectorAll(selector);
+      links.forEach(link => { link.hidden = true; });
       if (typeof value !== 'string') return;
       try {
         const url = new URL(value);
         if (url.protocol !== 'https:' || url.username || url.password) return;
-        document.querySelectorAll(selector).forEach((link) => { link.href = url.href; });
+        links.forEach(link => { link.href = url.href; link.hidden = false; });
       } catch {
       }
     };
     applyHttpsProfileLink('[data-profile-github]', owner.githubUrl);
     applyHttpsProfileLink('[data-profile-linkedin]', owner.linkedinUrl);
+    applyHttpsProfileLink('[data-profile-website]', owner.websiteUrl);
+    const handle = (owner.instagramHandle || '').replace(/^@/,'');
+    applyHttpsProfileLink('[data-profile-instagram]', /^[a-z0-9._]{1,30}$/i.test(handle) ? 'https://www.instagram.com/' + handle + '/' : '');
     const education = document.getElementById('education-list');
-    if (education && Array.isArray(owner.education) && owner.education.length) {
+    if (education && Array.isArray(owner.education)) {
       const fragment = document.createDocumentFragment();
       owner.education.slice(0,12).forEach(entry => {
         const card = document.createElement('article'); card.className='skill-card';
@@ -46,6 +57,7 @@ async function populateProfile() {
         const body=document.createElement('p');body.textContent=[entry.institution,entry.location,entry.score].filter(Boolean).join(' · ');
         card.append(heading,body);fragment.append(card);
       }); education.replaceChildren(fragment);
+      education.parentElement.hidden = !owner.education.length;
     }
   } catch {  }
 }
@@ -72,26 +84,26 @@ function initNavigation() {
   });
 }
 
+let sectionGeneration = 0;
 async function populateSections() {
-  const projects = document.getElementById('projects-list');
+  const generation = ++sectionGeneration;
   const experience = document.getElementById('experience-list');
   const blog = document.getElementById('blog-list');
-  if (projects) {
-    renderSkeletons(projects, 3);
-    getProjects().then((data) => renderProjects(projects, data))
-      .catch(() => renderEmpty(projects, 'Unable to load projects',
-        'The project feed is temporarily unavailable. Please try again later.', '!'));
-  }
   if (experience) {
     renderSkeletons(experience, 1);
-    getExperiences().then((data) => renderExperiences(experience, data))
-      .catch(() => renderEmpty(experience, 'Unable to load experience',
+    getExperiences().then((data) => generation === sectionGeneration && renderExperiences(experience, data))
+      .catch(() => generation === sectionGeneration && renderEmpty(experience, 'Unable to load experience',
         'The experience feed is temporarily unavailable. Please try again later.', '!'));
   }
   const writingLinks = document.querySelectorAll('[data-writing-link]');
   if (blog || writingLinks.length) {
-    getBlogPosts(blog ? 3 : 1).then((posts) => {
-      if (!Array.isArray(posts) || !posts.length) return;
+    getBlogPosts(blog ? 24 : 1).then((posts) => {
+      if (generation !== sectionGeneration) return;
+      if (!Array.isArray(posts) || !posts.length) {
+        if (blog) { blog.replaceChildren(); document.getElementById('blog').hidden = true; }
+        writingLinks.forEach(link => { link.hidden = true; });
+        return;
+      }
       if (blog) {
         renderBlogPosts(blog, posts);
         document.getElementById('blog').hidden = false;
@@ -244,6 +256,10 @@ function initWorkspaceMotion() {
   document.querySelectorAll('.section-head, .contact-intro, .profile-summary__card, .legal-section h2').forEach((element) => observer.observe(element));
 }
 
+const base = document.querySelector('base')?.href;
+if (base && ['studio', 'studio/index.html'].some(path => location.pathname.replace(/\/$/, '') === new URL(path, base).pathname)) {
+  location.replace(base + location.search + location.hash);
+}
 initTheme();
 initWorkspaceMotion();
 initLegalContents();
@@ -252,6 +268,17 @@ initFeedback();
 initNavigation();
 populateSections();
 populateProfile();
+function refreshPublishedContent() {
+  populateProfile();
+  populateSections();
+  window.dispatchEvent(new Event('portfolio-refresh'));
+}
+window.addEventListener('storage', event => {
+  if (event.key === 'mlb-publication' && !document.hidden) refreshPublishedContent();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshPublishedContent();
+});
 initForm();
 initReceipt();
 initCookieConsent((accepted) => { setAnalyticsConsent(accepted); trackPageView(); });

@@ -148,7 +148,6 @@ export function renderExperiences(container, experiences) {
   container.removeAttribute('aria-busy');
 }
 
-const caseStudyProjects = new Map();
 let caseStudyListenersBound = false;
 let caseStudyTrigger = null;
 
@@ -236,7 +235,7 @@ function renderCaseStudy(project) {
   if (actions.childElementCount) content.append(actions);
 }
 
-function openCaseStudy(project, updateHash = true, trigger = null) {
+export function openCaseStudy(project, updateHash = true, trigger = null) {
   const dialog = document.getElementById('project-case-study');
   if (!dialog) return;
   caseStudyTrigger = trigger || document.activeElement;
@@ -247,26 +246,20 @@ function openCaseStudy(project, updateHash = true, trigger = null) {
   if (!dialog.open) dialog.showModal();
 }
 
-async function openCaseStudyFromHash() {
+export async function openCaseStudyFromHash() {
   const dialog = document.getElementById('project-case-study');
   const slug = projectSlugFromHash();
   if (!slug) {
     if (dialog?.open) dialog.close();
     return;
   }
-  let project = caseStudyProjects.get(slug);
-  if (!project) {
-    try {
-      project = await getProject(slug);
-      caseStudyProjects.set(slug, project);
-    } catch {
-      return;
-    }
-  }
-  openCaseStudy(project, false);
+  try {
+    const project = await getProject(slug);
+    if (projectSlugFromHash() === slug) openCaseStudy(project, false);
+  } catch { if (dialog?.open && projectSlugFromHash() === slug) dialog.close(); }
 }
 
-function bindCaseStudyDialog() {
+export function bindCaseStudyDialog() {
   if (caseStudyListenersBound) return;
   const dialog = document.getElementById('project-case-study');
   if (!dialog) return;
@@ -286,66 +279,6 @@ function bindCaseStudyDialog() {
     caseStudyTrigger = null;
   });
   window.addEventListener('hashchange', openCaseStudyFromHash);
-}
-
-export function renderProjects(container, projects) {
-  if (!Array.isArray(projects) || projects.length === 0) {
-    renderEmpty(container, 'The next project is taking shape',
-      'There are no published projects yet.');
-    return;
-  }
-
-  bindCaseStudyDialog();
-  caseStudyProjects.clear();
-  const fragment = document.createDocumentFragment();
-
-  projects.forEach((project) => {
-    if (typeof project.slug === 'string') caseStudyProjects.set(project.slug, project);
-
-    const card = create('article', 'project-card');
-    const visual = create('div', 'project-card__visual');
-    const imageUrl = validatedUrl(project.imageUrl);
-    if (imageUrl && typeof project.imageAlt === 'string' && project.imageAlt.trim()) {
-      const image = create('img');
-      image.src = imageUrl;
-      image.alt = project.imageAlt;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      visual.append(image);
-    } else if (Array.isArray(project.architectureFlow) && project.architectureFlow.length) {
-      const steps = create('ol', 'project-preview-steps');
-      steps.setAttribute('aria-label', 'Workflow preview');
-      project.architectureFlow.slice(0, 3).forEach(step => steps.append(create('li', '', step)));
-      visual.append(steps);
-    } else {
-      visual.hidden = true;
-    }
-
-    const body = create('div', 'project-card__body');
-    append(body,
-      create('h3', '', project.title || 'Untitled project'),
-      create('p', '', project.summary || 'Project overview unavailable.'),
-      tagsRow(project.technologies));
-
-    const links = create('div', 'card-links');
-    const caseStudy = create('button', 'case-study-trigger', 'Read Case Study');
-    caseStudy.type = 'button';
-    caseStudy.addEventListener('click', () => openCaseStudy(project, true, caseStudy));
-    links.append(caseStudy);
-
-    const live = externalLink(project.liveUrl, 'Live site ↗');
-    const code = externalLink(project.githubUrl, 'Source code ↗');
-    if (live) links.append(live);
-    if (code) links.append(code);
-    body.append(links);
-
-    append(card, visual, body);
-    fragment.append(card);
-  });
-
-  container.replaceChildren(fragment);
-  container.removeAttribute('aria-busy');
-  openCaseStudyFromHash();
 }
 
 export function renderBlogPosts(container, posts) {

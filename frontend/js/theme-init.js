@@ -1,11 +1,11 @@
 (() => {
   const MODES = [
-    { id: 'light', label: 'Light', icon: '☀', scheme: 'light', color: '#F5F7FA' },
-    { id: 'dusk', label: 'Dusk', icon: '◐', scheme: 'light', color: '#AEB7C5' },
-    { id: 'dark', label: 'Dark', icon: '☾', scheme: 'dark', color: '#0D1117' }
+    { id: 'paper', label: 'Paper', icon: '☀', scheme: 'light', color: '#FAF8F5' },
+    { id: 'dusk', label: 'Dusk', icon: '◐', scheme: 'dark', color: '#30232E' },
+    { id: 'dark', label: 'Dark', icon: '☾', scheme: 'dark', color: '#132321' }
   ];
 
-  const modeFor = (value) => MODES.find((mode) => mode.id === value) || MODES[2];
+  const modeFor = (value) => MODES.find((mode) => mode.id === value) || MODES[0];
   const nextMode = (value) => {
     const index = MODES.findIndex((mode) => mode.id === value);
     return MODES[(index + 1 + MODES.length) % MODES.length];
@@ -14,6 +14,9 @@
   const sync = () => {
     const current = modeFor(document.documentElement.dataset.theme);
     const next = nextMode(current.id);
+    document.querySelectorAll('[data-mode]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === current.id));
+    });
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) themeColor.content = current.color;
 
@@ -40,13 +43,17 @@
 
   let preference = null;
   try { preference = localStorage.getItem('mlb-theme'); } catch { }
-  const known = MODES.some((mode) => mode.id === preference);
-  const preferred = known
-    ? preference
-    : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  apply(preferred);
+  if (!preference) {
+    try { preference = JSON.parse(localStorage.getItem('mlb-studio-theme')); } catch { }
+  }
+  apply(preference);
+  window.addEventListener('storage', event => {
+    if (event.key === 'mlb-theme') apply(event.newValue);
+  });
 
   document.addEventListener('click', (event) => {
+    const choice = event.target.closest?.('[data-mode]');
+    if (choice) { apply(choice.dataset.mode, true); return; }
     const toggle = event.target.closest?.('[data-theme-toggle]');
     if (toggle) {
       apply(nextMode(document.documentElement.dataset.theme).id, true);

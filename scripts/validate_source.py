@@ -136,7 +136,7 @@ def check_html() -> dict[str, str]:
         fail(all(script.get("src") or script.get("type") == "application/ld+json" for script in parser.scripts), f"{name}: executable inline script found")
         fail(any((script.get("src") or "").split("?", 1)[0].endswith("./js/theme-init.js") for script in parser.scripts),
              f"{name}: theme-init.js missing")
-        fail('data-theme-toggle' in document, f"{name}: theme toggle missing")
+        fail(('data-mode="paper"' if name == 'index.html' else 'data-theme-toggle') in document, f"{name}: theme toggle missing")
         fail('./assets/logo.svg' in document, f"{name}: standalone logo missing")
         csp = next(((meta.get("content") or "").strip() for meta in parser.metas
                     if (meta.get("http-equiv") or "").lower() == "content-security-policy"), "")
@@ -156,7 +156,7 @@ def check_html() -> dict[str, str]:
                 fail(candidate.exists(), f"{name}: broken local reference {value}")
 
         if name in PUBLIC_PAGES:
-            fail('data-open-search' in document and 'id="site-search"' in document, f"{name}: search UI missing")
+            fail(('id="palette"' in document and 'id="searchOpen"' in document) if name == 'index.html' else ('data-open-search' in document and 'id="site-search"' in document), f"{name}: search UI missing")
             fail('data-open-feedback' in document and 'id="site-feedback"' in document, f"{name}: feedback UI missing")
             fail('./js/main.js' in document, f"{name}: public initializer missing")
         else:
@@ -177,11 +177,11 @@ def check_html() -> dict[str, str]:
     for value in required_identity:
         fail(value in index, f"index.html: missing verified identity value {value}")
     for marker in ['id="project-case-study"', './assets/mufaddal-battiwala-full-stack-developer.jpg', 'fetchpriority="high"',
-                   'width="420"', 'height="420"', 'View Projects', 'Get In Touch',
+                   'width="420"', 'height="420"', 'View projects', 'Get in touch',
                    'id="owner-tagline"', 'id="experience"', 'id="experience-list"']:
         fail(marker in index, f"index.html: hero/content marker missing: {marker}")
     fail('<title>Mufaddal Battiwala | Full Stack Developer in Kolkata</title>' in index, "index.html: SEO title mismatch")
-    fail('id="about"' in index and '<h2 id="about-title">About <span class="gradient-text">me</span>' in index, "index.html: visible identity section missing")
+    fail('id="about"' in index and 'id="owner-name"' in index, "index.html: visible identity section missing")
     structured_match = re.search(r'<script type="application/ld\+json" id="seo-structured-data">(.*?)</script>', index, re.S)
     fail(bool(structured_match), "index.html: JSON-LD missing")
     structured = json.loads(structured_match.group(1))
@@ -213,7 +213,7 @@ def check_frontend_scripts() -> None:
 
     theme_init = read(FRONTEND / "js/theme-init.js")
     theme = read(FRONTEND / "js/theme.js")
-    fail("mlb-theme" in theme_init and "prefers-color-scheme" in theme_init, "theme-init.js: persistence/system preference missing")
+    fail("mlb-theme" in theme_init and "mlb-studio-theme" in theme_init, "theme-init.js: theme preference migration missing")
     fail("dusk" in theme_init and "dusk" in theme, "theme: dusk mode missing")
     search = read(FRONTEND / "js/search.js")
     fail("event.ctrlKey" in search and "event.metaKey" in search and "event.key.toLowerCase() === 'k'" in search,
@@ -247,7 +247,7 @@ def check_frontend_scripts() -> None:
     all_css = "\n".join(read(path) for path in sorted((FRONTEND / "css").glob("*.css")))
     dynamic_classes = set()
     for pattern in [
-        r"(?:create|element)\([^,]+,\s*['\"]([^'\"]+)['\"]",
+        r"\b(?:create|element)\(\s*['\"][\w-]+['\"]\s*,\s*['\"]([^'\"]+)['\"]",
         r"className\s*=\s*['\"]([^'\"]+)['\"]",
         r"classList\.(?:add|remove|toggle)\(\s*['\"]([^'\"]+)['\"]",
     ]:

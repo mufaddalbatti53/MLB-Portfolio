@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const root = path.join(__dirname, '..', 'frontend');
 const source = fs.readFileSync(path.join(root, 'js/theme-init.js'), 'utf8');
-const css = fs.readFileSync(path.join(root, 'css/variables.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'css/editorial.css'), 'utf8');
 const storage = new Map();
 function createController(prefersLight) {
   const callbacks = {};
@@ -14,21 +14,21 @@ function createController(prefersLight) {
     return { dataset: data, attributes: {}, icon: {}, caption: {}, classList: { toggle() {} },
       setAttribute(key, value) { this.attributes[key] = value; },
       querySelector(selector) { return selector === '[data-theme-icon]' ? this.icon : this.caption; },
-      closest(selector) { return (selector === '[data-theme-toggle]' && 'themeCurrent' in this.dataset) || (selector === '[data-theme-choice]' && 'themeChoice' in this.dataset) ? this : null; } };
+      closest(selector) { return (selector === '[data-theme-toggle]' && 'themeCurrent' in this.dataset) || (selector === '[data-mode]' && 'mode' in this.dataset) ? this : null; } };
   }
   const toggle = button({ themeCurrent: 'dark' });
-  const choices = ['light', 'dusk', 'dark'].map(themeChoice => button({ themeChoice }));
+  const choices = ['paper', 'dusk', 'dark'].map(mode => button({ mode }));
   const document = { documentElement: element, querySelector() { return meta; },
     querySelectorAll(selector) { return selector === '[data-theme-toggle]' ? [toggle] : choices; },
     addEventListener(event, callback) { callbacks[event] = callback; } };
-  vm.runInNewContext(source, { document, window: {}, matchMedia: () => ({ matches: prefersLight }),
+  vm.runInNewContext(source, { document, window: { addEventListener() {} }, matchMedia: () => ({ matches: prefersLight }),
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } });
   callbacks.DOMContentLoaded();
   return { element, meta, toggle, choices, click: target => callbacks.click({ target }) };
 }
-const colors = { light: '#F5F7FA', dusk: '#AEB7C5', dark: '#0D1117' };
+const colors = { paper: '#FAF8F5', dusk: '#30232E', dark: '#132321' };
 let controller = createController(true);
-for (const mode of ['light', 'dusk', 'dark', 'light', 'dusk', 'dark', 'light']) {
+for (const mode of ['paper', 'dusk', 'dark', 'paper', 'dusk', 'dark', 'paper']) {
   assert.equal(controller.element.dataset.theme, mode);
   assert.equal(controller.meta.content, colors[mode]);
   assert.equal(controller.toggle.dataset.themeCurrent, mode);
@@ -37,19 +37,23 @@ for (const mode of ['light', 'dusk', 'dark', 'light', 'dusk', 'dark', 'light']) 
 assert.equal(storage.get('mlb-theme'), 'dusk');
 controller = createController(false);
 assert.equal(controller.element.dataset.theme, 'dusk');
-for (const mode of ['dusk','dark','light','dusk']) {
+for (const mode of ['dusk','dark','paper','dusk']) {
   assert.equal(controller.element.dataset.theme, mode);
   assert.equal(controller.toggle.caption.textContent, mode[0].toUpperCase()+mode.slice(1));
   controller.click(controller.toggle);
 }
-assert.match(css, /\[data-theme="dusk"\]\s*\{[^}]*--surface-base:\s*#AEB7C5/i);
+for (const [mode, color] of Object.entries(colors)) {
+  assert.ok(css.includes('html[data-theme="' + mode + '"]'));
+  assert.ok(css.includes('--bg:' + color));
+}
+controller.click(controller.choices[0]);
+assert.equal(controller.element.dataset.theme, 'paper');
+assert.equal(controller.choices[0].attributes['aria-pressed'], 'true');
 for (const page of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
-  assert.match(html, /theme-init\.js\?v=20261130-portfolio-v8/);
-  assert.match(html, /main\.css\?v=typography-1/);
-  assert.match(html, /data-theme-toggle/);
-  assert.equal((html.match(/data-theme-toggle/g) || []).length, 1, `${page}: expected one switch`);
-  assert.ok(!html.includes("data-theme-choice") && !html.includes("theme-bar"), `${page}: duplicate controls remain`);
+  assert.match(html, /theme-init\.js\?v=folio-1/);
+  assert.match(html, /editorial\.css\?v=folio-1/);
+  assert.equal((html.match(/data-theme-toggle/g) || []).length, page === 'index.html' ? 0 : 1);
+  assert.equal((html.match(/data-mode=/g) || []).length, page === 'index.html' ? 3 : 0);
 }
-
-console.log('PASS: repeated theme cycle, Dusk persistence, single-switch markup, palette and versioned references on every page.');
+console.log('PASS: theme cycling, direct selection, persistence, and shared palettes on every page.');

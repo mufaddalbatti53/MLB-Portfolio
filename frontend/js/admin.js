@@ -1,4 +1,4 @@
-import { initTheme } from './theme.js?v=20261130-portfolio-v8';
+import { initTheme } from './theme.js?v=folio-1';
 import {
   createAdminItem,
   createExperience,
@@ -37,7 +37,7 @@ function loginStatus(message) {
 
 const tabs = ['dashboard', 'projects', 'experiences', 'blog', 'messages', 'feedback', 'profile'];
 const titles = {
-  dashboard: 'Dashboard Overview',
+  dashboard: 'Overview',
   projects: 'Projects',
   experiences: 'Work Experience',
   blog: 'Articles',
@@ -56,12 +56,15 @@ const resourceNames = {
 let activeTab = 'dashboard';
 let currentPage = 0;
 let tabRequest = 0;
+let loadedSignature = '';
+let updateCheckPending = false;
 let editorSubmitController = null;
 
 function setAuthenticated(value) {
   byId('login-panel').hidden = value;
   byId('dashboard-panel').hidden = !value;
   if (!value) {
+    collectionPreferences.clear();
     tabRequest += 1;
     byId('admin-editor-panel').hidden = true;
     byId('admin-collection').replaceChildren();
@@ -74,6 +77,18 @@ function button(label, action, variant = '') {
   control.type = 'button';
   control.addEventListener('click', action);
   return control;
+}
+
+function publicationChanged() {
+  try { localStorage.setItem('mlb-publication', String(Date.now())); } catch { }
+}
+
+function publicLink(label, href) {
+  const link = element('a', 'admin-link', label);
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
 }
 
 function pillCard(title, description, detail = '') {
@@ -128,6 +143,7 @@ async function loadList(type, request) {
   if (request !== tabRequest) return;
   const cache = Array.isArray(result.content) ? result.content : [];
   const totalPages = Number(result.totalPages || 0);
+  loadedSignature = JSON.stringify(result);
 
   if (type === 'projects') toolbar('Add project', () => showEditor('projects'));
   else if (type === 'experiences') toolbar('Add experience', () => showEditor('experiences'));
@@ -135,6 +151,7 @@ async function loadList(type, request) {
   else toolbar('', null);
 
   const items = element('div', 'admin-items');
+  const rows = [];
   if (!cache.length) items.append(pillCard('No items found', 'This collection is empty.'));
 
   for (const item of cache) {
@@ -165,8 +182,8 @@ async function loadList(type, request) {
         button('Edit', () => showEditor('projects', item)),
         button(item.published ? 'Unpublish' : 'Publish', () => mutate(type, item.id, { published: !item.published })),
         button(item.featured ? 'Unfeature' : 'Feature', () => mutate(type, item.id, { featured: !item.featured })),
-        button('↑', () => mutate(type, item.id, { sortOrder: Math.max(0, item.sortOrder - 10) })),
-        button('↓', () => mutate(type, item.id, { sortOrder: item.sortOrder + 10 }))
+        button('Move earlier', () => mutate(type, item.id, { sortOrder: Math.max(0, item.sortOrder - 10) })),
+        button('Move later', () => mutate(type, item.id, { sortOrder: item.sortOrder + 10 }))
       );
     } else if (type === 'experiences') {
       actions.append(
@@ -174,6 +191,7 @@ async function loadList(type, request) {
         button(item.published ? 'Unpublish' : 'Publish', async () => {
           try {
             await toggleExperience(item);
+            publicationChanged();
             status('Changes saved.');
             await switchTab(type, false);
           } catch (error) {
@@ -187,8 +205,8 @@ async function loadList(type, request) {
         button(item.published ? 'Unpublish' : 'Publish', () => mutate(type, item.id, { published: !item.published }))
       );
     } else if (type === 'messages') {
-      for (const state of ['READ', 'ARCHIVED', 'SPAM']) {
-        actions.append(button(state, () => mutate(type, item.id, { inboxStatus: state })));
+      for (const state of ['UNREAD','READ', 'ARCHIVED', 'SPAM'].filter(state => state !== item.inboxStatus)) {
+        actions.append(button(state[0] + state.slice(1).toLowerCase(), () => mutate(type, item.id, { inboxStatus: state })));
       }
       if (item.notificationStatus === 'FAILED') {
         actions.append(button('Retry email', async () => {
@@ -203,11 +221,23 @@ async function loadList(type, request) {
       }
     }
 
+    if (type === 'projects' && item.published && /^[a-z0-9-]+$/.test(item.slug)) {
+      actions.append(publicLink('View case study ↗', './#project-' + item.slug));
+    }
+    if (type === 'blog' && isHttpsUrl(item.articleUrl, true)) {
+      actions.append(publicLink('Read article ↗', item.articleUrl));
+    }
+    if (type === 'messages' && /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(item.email || '')) {
+      const reply = element('a', 'admin-link', 'Reply by email');
+      reply.href = 'mailto:' + encodeURIComponent(item.email) + '?subject=' + encodeURIComponent('Re: ' + (item.subject || 'Portfolio enquiry'));
+      actions.append(reply);
+    }
     actions.append(button('Delete', async () => {
       const name = resourceNames[type] || 'item';
       if (!confirm(`Delete this ${name}? This cannot be undone.`)) return;
       try {
         await deleteItem(type, item.id);
+        if (['projects','experiences','blog'].includes(type)) publicationChanged();
         status('Deleted successfully.');
         await switchTab(type);
       } catch (error) {
@@ -216,9 +246,11 @@ async function loadList(type, request) {
     }));
 
     card.append(actions);
+    rows.push({ card, item, text: [heading, description, detail, item.referenceId, ...(item.technologies || [])].join(' ').toLowerCase() });
     items.append(card);
   }
 
+  if (rows.length) addCollectionFilters(type, rows);
   byId('admin-collection').append(items);
 
   if (totalPages > 1) {
@@ -239,9 +271,50 @@ async function loadList(type, request) {
   }
 }
 
+const collectionPreferences = new Map();
+function addCollectionFilters(type, rows) {
+  const bar = element('div', 'admin-filters');
+  const searchLabel = element('label', '', 'Search this page');
+  const search = element('input');
+  search.type = 'search';
+  searchLabel.append(search);
+  const filterLabel = element('label', '', type === 'feedback' ? 'Rating' : 'Status');
+  const select = element('select');
+  const options = type === 'messages' ? ['UNREAD','READ','ARCHIVED','SPAM']
+    : type === 'feedback' ? ['5','4','3','2','1']
+    : type === 'projects' ? ['Published','Draft','Featured'] : ['Published','Draft'];
+  for (const value of ['All', ...options]) select.append(new Option(value, value));
+  filterLabel.append(select);
+  const count = element('p', 'admin-count');
+  count.setAttribute('role', 'status');
+  const previous = collectionPreferences.get(type);
+  search.value = previous?.term || '';
+  select.value = previous?.state || 'All';
+  function apply() {
+    const term = search.value.trim().toLowerCase();
+    const state = select.value;
+    let visible = 0;
+    for (const {card, item, text} of rows) {
+      const matches = state === 'All' || (type === 'feedback' ? String(item.rating) === state
+        : type === 'messages' ? item.inboxStatus === state
+        : state === 'Featured' ? item.featured : Boolean(item.published) === (state === 'Published'));
+      card.hidden = !(matches && text.includes(term));
+      if (!card.hidden) visible++;
+    }
+    count.textContent = visible + ' of ' + rows.length + ' on this page';
+    collectionPreferences.set(type, {term: search.value, state});
+  }
+  search.addEventListener('input', apply);
+  select.addEventListener('change', apply);
+  apply();
+  bar.append(searchLabel, filterLabel, count);
+  byId('admin-collection').append(bar);
+}
+
 async function mutate(type, id, patch) {
   try {
     await patchAdminItem(type, id, patch);
+    if (type !== 'messages') publicationChanged();
     status('Changes saved.');
     await switchTab(type, false);
   } catch (error) {
@@ -502,6 +575,7 @@ function showEditor(type, item = null) {
       } else {
         await createAdminItem(type, values);
       }
+      publicationChanged();
       panel.hidden = true;
       status('Saved successfully.');
       await switchTab(type, false);
@@ -518,6 +592,7 @@ function showEditor(type, item = null) {
 async function renderDashboard(request) {
   const overview = await getDashboard();
   if (request !== tabRequest) return;
+  loadedSignature = JSON.stringify(overview);
   const grid = element('div', 'admin-stats');
   for (const [key, label] of Object.entries({
     totalProjects: 'Total projects',
@@ -525,11 +600,19 @@ async function renderDashboard(request) {
     unreadMessages: 'Unread messages',
     activeRateLimitBlocks: 'Active throttle blocks'
   })) {
-    const stat = element('article', 'admin-stat');
+    const destination = {totalProjects:'projects', publishedBlogs:'blog', unreadMessages:'messages'}[key];
+    const stat = destination ? button('', () => switchTab(destination), 'admin-stat') : element('article', 'admin-stat');
     stat.append(element('strong', '', String(overview[key] ?? 0)), element('span', '', label));
     grid.append(stat);
   }
-  byId('admin-collection').append(grid);
+  const shortcuts = element('div', 'admin-shortcuts');
+  for (const [type, label] of [['projects','New project'], ['experiences','Add experience'], ['blog','Draft article']]) {
+    shortcuts.append(button(label, async () => {
+      await switchTab(type);
+      if (activeTab === type && !byId('dashboard-panel').hidden) showEditor(type);
+    }, 'button button--secondary'));
+  }
+  byId('admin-collection').append(grid, shortcuts);
 }
 
 async function renderProfile(request) {
@@ -557,8 +640,27 @@ async function renderProfile(request) {
     profile[key]
   )));
 
-  const education = field('profile', 'education', 'textarea', false, JSON.stringify(profile.education || [], null, 2));
-  education.querySelector('textarea').rows = 7;
+  const education = element('fieldset', 'admin-education');
+  education.append(element('legend', '', 'Education'));
+  const entries = element('div');
+  const keys = ['qualification','institution','location','score'];
+  const add = button('Add education', () => addRow({}), 'button button--secondary');
+  function addRow(entry) {
+    const row = element('div', 'education-row');
+    for (const key of keys) {
+      const label = element('label', '', key[0].toUpperCase() + key.slice(1));
+      const input = element('input');
+      input.dataset.education = key;
+      input.value = entry[key] || '';
+      label.append(input);
+      row.append(label);
+    }
+    row.append(button('Remove entry', () => { row.remove(); add.disabled = false; }, 'button button--secondary'));
+    entries.append(row);
+    add.disabled = entries.children.length >= 12;
+  }
+  (profile.education || []).forEach(addRow);
+  education.append(entries, add);
   form.append(education);
 
   const submit = element('button', 'button button--primary', 'Save profile');
@@ -569,17 +671,19 @@ async function renderProfile(request) {
     const body = {};
     fields.forEach((key) => { body[key] = form.elements.namedItem(key).value; });
     try {
-      body.education = JSON.parse(form.elements.namedItem('education').value);
-      if (!Array.isArray(body.education)) throw new Error('Education must be an array');
-      if (body.education.length > 12) throw new Error('Education supports up to 12 entries');
+      body.education = Array.from(entries.children, row => Object.fromEntries(
+        Array.from(row.querySelectorAll('input'), input => [input.dataset.education, input.value.trim()])
+      )).filter(entry => Object.values(entry).some(Boolean));
       for (const key of ['websiteUrl', 'githubUrl', 'linkedinUrl']) {
         if (!isHttpsUrl(body[key])) throw new Error(`${key} must use HTTPS`);
       }
+      submit.disabled = true;
       await saveProfile(body);
+      publicationChanged();
       status('Profile saved.');
     } catch (error) {
       status(error.message);
-    }
+    } finally { submit.disabled = false; }
   });
   byId('admin-collection').append(form);
 }
@@ -587,6 +691,8 @@ async function renderProfile(request) {
 async function switchTab(next, resetPage = true) {
   if (!tabs.includes(next)) return;
   const request = ++tabRequest;
+  byId('admin-updates').hidden = true;
+  loadedSignature = '';
   activeTab = next;
   if (resetPage) currentPage = 0;
 
@@ -602,8 +708,10 @@ async function switchTab(next, resetPage = true) {
     if (activeTab === 'dashboard') await renderDashboard(request);
     else if (activeTab === 'profile') await renderProfile(request);
     else await loadList(activeTab, request);
+    if (request === tabRequest) byId('admin-sync').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
   } catch (error) {
     if (request !== tabRequest) return;
+    byId('admin-sync').textContent = 'Refresh failed';
     if (error.status === 401 || error.status === 403) {
       setAuthenticated(false);
       loginStatus('Your admin session expired. Please sign in again.');
@@ -616,7 +724,26 @@ async function switchTab(next, resetPage = true) {
   }
 }
 
+async function checkUpdates() {
+  if (document.hidden || updateCheckPending || !loadedSignature || byId('dashboard-panel').hidden
+      || !byId('admin-editor-panel').hidden || activeTab === 'profile' || !byId('admin-updates').hidden) return;
+  const request = tabRequest;
+  updateCheckPending = true;
+  try {
+    const latest = activeTab === 'dashboard' ? await getDashboard() : await listResponse(activeTab);
+    if (request === tabRequest && JSON.stringify(latest) !== loadedSignature) byId('admin-updates').hidden = false;
+  } catch (error) {
+    if (request === tabRequest && (error.status === 401 || error.status === 403)) {
+      setAuthenticated(false);
+      loginStatus('Your session expired. Sign in to continue.');
+    }
+  } finally { updateCheckPending = false; }
+}
+
 async function start() {
+  window.setInterval(checkUpdates, 60000);
+  document.addEventListener('visibilitychange', checkUpdates);
+  byId('admin-updates').addEventListener('click', () => switchTab(activeTab, false));
   initTheme();
 
   byId('login-form').addEventListener('submit', async (event) => {

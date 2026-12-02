@@ -7,6 +7,7 @@ const origin = 'https://portfolio.test';
 const root = path.resolve(__dirname, '../frontend');
 const receipt = 'b6f87567-73c3-48ba-b112-7344b949ea37';
 const project = {
+  id: 'p1', featured: true, published: true, sortOrder: 10,
   slug: 'portfolio', title: 'Portfolio', summary: 'I built my own editor.',
   problemStatement: 'I wanted to publish my work.', architectureOverview: 'I wrote a web API.',
   architectureFlow: ['Browser', 'API', 'Database'], technologies: ['Java']
@@ -21,17 +22,29 @@ async function checkLayout(browser, width, reducedMotion) {
     permissions: ['clipboard-read', 'clipboard-write']
   });
   let loggedIn = false;
+  let published = true;
+  let profile = {fullName:'Mufaddal Battiwala', brand:'MLB.', education:[]};
+  const messages = [], feedback = [];
   const errors = [];
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname.startsWith('/api/v1/')) {
       const endpoint = url.pathname.slice('/api/v1'.length);
+      const method = route.request().method();
+      if (endpoint === '/admin/projects/p1' && method === 'PATCH') {
+        published = route.request().postDataJSON().published;
+        return route.fulfill({json:{}});
+      }
+      if (endpoint === '/contact' && method === 'POST') messages.push(route.request().postDataJSON());
+      if (endpoint === '/feedback' && method === 'POST') feedback.push(route.request().postDataJSON());
+      if (endpoint === '/admin/profile' && method === 'PUT') profile = route.request().postDataJSON();
       const replies = {
-        '/profile': {}, '/projects': [project], '/projects/portfolio': project,
+        '/profile': profile, '/admin/profile': profile, '/projects': published ? [project] : [], '/projects/portfolio': project,
         '/experiences': [], '/blog': [], '/contact': { referenceId: receipt },
         '/auth/me': {}, '/auth/login': { token: 'local-browser-test-session-token' },
-        '/admin/dashboard': { totalProjects: 1 }, '/admin/projects': { content: [], totalPages: 0 }
+        '/admin/dashboard': { totalProjects: 1 }, '/admin/projects': { content: [{...project, published}], totalPages: 1 },
+        '/feedback': {}, '/admin/messages': {content:messages, totalPages:1}, '/admin/feedback': {content:feedback, totalPages:1}
       };
       const status = endpoint === '/auth/me' && !loggedIn ? 401 : (endpoint in replies ? 200 : 404);
       if (endpoint === '/auth/login') loggedIn = true;
@@ -60,28 +73,53 @@ async function checkLayout(browser, width, reducedMotion) {
   };
 
   try {
-    await open('', '.hero__copy h1');
-    const actualFonts = await page.evaluate(() => Array.from(document.fonts)
-      .filter(face => face.status === 'loaded').map(face => face.family.replace(/['"]/g, '')));
-    for (const family of ['Anton', 'Bebas Neue', 'Staatliches', 'Playfair', 'Lato']) {
-      assert.ok(actualFonts.includes(family), family + ' failed to load');
+    await page.goto(origin + '/');
+    await page.locator('.project').waitFor();
+    assert.ok(await page.locator('.paperPic img').evaluate(img => img.complete && img.naturalWidth > 0));
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'paper');
+    for (const mode of ['dusk','dark','paper']) {
+      await page.locator('[data-mode="' + mode + '"]').click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'), mode);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     }
-    if (width === 1280) assert.ok(actualFonts.includes('Oswald'), 'desktop navigation font failed to load');
-    assert.equal(await page.locator('#about-title').innerText(), 'About me');
-    if (width < 600) {
-      const primary = await page.locator('.hero__actions a').first().boundingBox();
-      const portrait = await page.locator('.hero-portrait').boundingBox();
-      assert.ok(primary.y + primary.height < Math.min(portrait.y, 700), 'mobile project link above fold');
-    }
-    await page.locator('.case-study-trigger').first().click();
-    await page.locator('#project-case-study[open]').waitFor();
+    assert.deepEqual(await page.locator('#stack button').allTextContents(), ['Java 21','Spring Boot','MongoDB','JavaScript']);
+    await page.locator('#stack').getByText('MongoDB').click();
+    assert.match(await page.locator('#stackNote').innerText(), /Document schemas/);
+    await page.locator('#flip').click();
+    assert.match(await page.locator('#backNote').innerText(), /Sunel, Rajasthan.*East Topsia, Kolkata/s);
+    await page.locator('#queries').getByText('?focus=backend').click();
+    await page.locator('#run').click();
+    assert.equal(JSON.parse(await page.locator('#json').innerText()).framework, 'Spring Boot');
+    await page.locator('#filters').getByText('Featured').click();
+    await page.locator('#filterText').fill('missing-work');
+    await page.locator('#resetSearch').click();
+    await page.locator('.project').click();
     assert.match(await page.locator('#case-study-content').innerText(), /Approach/);
+    assert.match(page.url(), /#project-portfolio$/);
     await page.keyboard.press('Escape');
-    if (width < 600) {
-      await page.locator('#nav-toggle').click();
-      await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#nav-toggle').getAttribute('aria-expanded'), 'false');
+    await page.keyboard.press('Control+k');
+    await page.locator('#cmdQuery').fill('theme to dusk');
+    await page.keyboard.press('Enter');
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dusk');
+    await page.locator('.guestbook summary').click();
+    await page.locator('#guest [name=name]').fill('Visitor');
+    await page.locator('#guest textarea').fill('A browser note');
+    await page.locator('#guest button').click();
+    assert.match(await page.locator('#notes').innerText(), /A browser note/);
+    await page.locator('#feedbackOpen').click();
+    await page.locator('#feedback-form [value="4"]').check();
+    await page.locator('#feedback-form textarea').fill('Feedback from test visitor');
+    await page.locator('#feedback-form [type=submit]').click();
+    await page.getByText('Thank you. Your feedback was received.').waitFor();
+    await page.keyboard.press('Escape');
+    const contact = page.locator('#contact-form');
+    for (const [name, value] of Object.entries({name:'Test visitor', email:'visitor@example.test',subject:'Work enquiry',message:'Test contact message'})) {
+      await contact.locator('[name=' + name + ']').fill(value);
     }
+    await contact.locator('[type=checkbox]').check();
+    await contact.locator('[type=submit]').click();
+    await page.waitForURL('**/thank-you.html?reference=*');
 
     for (const name of ['privacy', 'terms']) {
       await open(name + '.html', '.legal-hero h1');
@@ -107,6 +145,32 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.getByLabel('Password').fill('local-ui-fixture');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.locator('.admin-stats').waitFor();
+    await page.locator('[data-tab="projects"]').click();
+    await page.getByLabel('Search this page').fill('nonexistent');
+    assert.equal(await page.locator('.admin-card:visible').count(),0);
+    await page.getByLabel('Search this page').fill('');
+    const visitor = await context.newPage();
+    await visitor.goto(origin + '/');
+    await visitor.locator('.project').waitFor();
+    await page.getByRole('button', {name:'Unpublish',exact:true}).click();
+    await visitor.bringToFront();
+    await visitor.getByText('No projects have been published yet.').waitFor();
+    await page.getByRole('button', {name:'Publish',exact:true}).click();
+    await visitor.locator('.project').waitFor();
+    await page.locator('[data-tab="profile"]').click();
+    await page.locator('[name="fullName"]').fill('Portfolio Editor');
+    await page.locator('[name="publicEmail"]').fill('editor@example.test');
+    await page.locator('[name="location"]').fill('Kolkata');
+    await page.getByRole('button', {name:'Add education'}).click();
+    await page.locator('[data-education="qualification"]').fill('Computer Science');
+    await page.getByRole('button', {name:'Save profile'}).click();
+    await visitor.locator('#owner-name').getByText('Portfolio Editor').waitFor();
+    await visitor.locator('#education-list').getByText('Computer Science').waitFor();
+    await visitor.close();
+    for (const [tab, text] of [['messages','Work enquiry'],['feedback','Feedback from test visitor']]) {
+      await page.locator('[data-tab="' + tab + '"]').click();
+      await page.locator('.admin-card').getByText(text, {exact:true}).waitFor();
+    }
     await page.locator('[data-tab="projects"]').click();
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.locator('#admin-editor-panel:not([hidden])').waitFor();
