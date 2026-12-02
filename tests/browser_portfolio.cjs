@@ -12,7 +12,8 @@ const project = {
   architectureFlow: ['Browser', 'API', 'Database'], technologies: ['Java']
 };
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2' };
 
 async function checkLayout(browser, width, reducedMotion) {
   const context = await browser.newContext({
@@ -52,6 +53,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.goto(origin + '/' + url);
     const node = page.locator(animated).first();
     await node.waitFor({ state: 'visible' });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     const animation = await node.evaluate(el => getComputedStyle(el).animationName);
     assert.equal(animation, reducedMotion === 'reduce' ? 'none' : 'portfolio-rise', url);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), url + ' overflow');
@@ -59,6 +61,12 @@ async function checkLayout(browser, width, reducedMotion) {
 
   try {
     await open('', '.hero__copy h1');
+    const actualFonts = await page.evaluate(() => Array.from(document.fonts)
+      .filter(face => face.status === 'loaded').map(face => face.family.replace(/['"]/g, '')));
+    for (const family of ['Anton', 'Bebas Neue', 'Staatliches', 'Playfair', 'Lato']) {
+      assert.ok(actualFonts.includes(family), family + ' failed to load');
+    }
+    if (width === 1280) assert.ok(actualFonts.includes('Oswald'), 'desktop navigation font failed to load');
     assert.equal(await page.locator('#about-title').innerText(), 'About me');
     if (width < 600) {
       const primary = await page.locator('.hero__actions a').first().boundingBox();

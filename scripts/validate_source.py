@@ -18,7 +18,7 @@ TEXT_SUFFIXES = {
     ".html", ".css", ".js", ".java", ".xml", ".yml", ".yaml", ".md", ".txt",
     ".py", ".svg", ".properties", ".example", ".gitignore", ""
 }
-BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".ico"}
+BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".ico", ".woff2"}
 
 
 class PageParser(HTMLParser):

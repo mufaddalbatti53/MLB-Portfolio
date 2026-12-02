@@ -53,7 +53,11 @@
   --portrait-shadow: 0 24px 72px rgba(2, 5, 15, .42), 0 0 46px rgba(122, 90, 248, .18);
   --portrait-pill-bg: rgba(18, 26, 41, .82);
   --portrait-pill-border: rgba(148, 163, 184, .24);
-  --font-body: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Lato', Calibri, 'Segoe UI', sans-serif;
+  --font-title: 'Anton', 'Arial Narrow', sans-serif;
+  --font-section: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --font-card: 'Staatliches', 'Arial Narrow', sans-serif;
+  --font-label: 'Oswald', 'Arial Narrow', sans-serif;
   --font-code: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --container-width: 1200px;
   --radius-sm: 8px;
