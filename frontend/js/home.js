@@ -47,10 +47,20 @@ byId('flip').addEventListener('click', () => {
   void picture.offsetWidth;
   picture.classList.add('turn');
 });
+// TODO(mufaddal): Current learning topic.
 const apiViews = {
-  overview:{name:'Mufaddal Battiwala', role:'Full-stack developer', location:'Kolkata, India'},
-  '?focus=backend':{runtime:'Java 21', framework:'Spring Boot', storage:'MongoDB'},
-  '?focus=now':{studying:'B.Tech CSE', building:'Full-stack prototypes', open_to:'Full-stack roles'}
+  overview: {
+    name: 'Mufaddal Battiwala', college: 'NSEC Kolkata', semester: 5, graduating: 2028,
+    internship: 'Software Developer Intern at Web Graphics Studio, January to June 2026'
+  },
+  '?focus=backend': {
+    runtime: 'Java 21', framework: 'Spring Boot', database: 'MongoDB',
+    portfolio: 'GitHub Pages and Render', paymentTracker: 'MongoDB, Express, React and Node'
+  },
+  '?focus=now': {
+    projects: ['MLB Full-Stack Portfolio & Custom CMS', 'CompliScan Prototype', 'WGS Order Processing'],
+    currentlyLearning: null, graduation: 'Around May or June 2028'
+  }
 };
 let query, output;
 function run(showTime) {

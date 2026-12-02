@@ -151,8 +151,8 @@ export function renderExperiences(container, experiences) {
         } else { item.textContent = value; }
         list.append(item);
       }
-      // TODO(mufaddal): Nazafat stack and role.
-      // TODO(mufaddal): Payment Tracker purpose/role.
+      // TODO(mufaddal): Nazafat stack/role.
+      // TODO(mufaddal): Tracker purpose/role.
       card.append(list);
     }
 
