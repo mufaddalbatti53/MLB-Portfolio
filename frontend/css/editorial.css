@@ -41,6 +41,7 @@ html .gradient-text {background:none;color:var(--action)}
 .status-panel,.legal-document {background:var(--card)}
 .legal-document .legal-section h2 {font:600 1.45rem/1.25 var(--font-title)}
 .admin-body {background:linear-gradient(135deg,var(--tint),transparent 45%) no-repeat,var(--bg)}
+html:has(.admin-body) {scroll-behavior:auto}
 .admin-login:not([hidden]) {max-width:850px;width:100%;display:grid;grid-template-columns:1fr 1fr;padding:0;overflow:hidden;gap:0;background:var(--card);border-radius:22px}
 .login-intro {display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,4vw,54px);background:var(--panel);border-inline-start:5px solid var(--action)}
 .login-intro h1 {margin:20px 0 12px;font:600 clamp(2.1rem,4.8vw,4.2rem)/.98 var(--font-title);letter-spacing:-.06em}

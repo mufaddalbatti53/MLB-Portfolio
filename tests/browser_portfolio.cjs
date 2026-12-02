@@ -152,11 +152,15 @@ async function checkLayout(browser, width, reducedMotion) {
     const visitor = await context.newPage();
     await visitor.goto(origin + '/');
     await visitor.locator('.project').waitFor();
+    await page.bringToFront();
     await page.getByRole('button', {name:'Unpublish',exact:true}).click();
     await visitor.bringToFront();
     await visitor.getByText('No projects have been published yet.').waitFor();
+    await page.bringToFront();
     await page.getByRole('button', {name:'Publish',exact:true}).click();
+    await visitor.bringToFront();
     await visitor.locator('.project').waitFor();
+    await page.bringToFront();
     await page.locator('[data-tab="profile"]').click();
     await page.locator('[name="fullName"]').fill('Portfolio Editor');
     await page.locator('[name="publicEmail"]').fill('editor@example.test');
@@ -164,6 +168,8 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.getByRole('button', {name:'Add education'}).click();
     await page.locator('[data-education="qualification"]').fill('Computer Science');
     await page.getByRole('button', {name:'Save profile'}).click();
+    await page.getByText('Profile saved.', {exact:true}).waitFor();
+    await visitor.bringToFront();
     await visitor.locator('#owner-name').getByText('Portfolio Editor').waitFor();
     await visitor.locator('#education-list').getByText('Computer Science').waitFor();
     await visitor.close();
