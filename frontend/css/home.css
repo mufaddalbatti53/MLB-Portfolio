@@ -67,4 +67,5 @@ html[data-theme="paper"]:has(.polaroid) {--accent:#95617E;--action:color-mix(in 
 #college .skill-card {border-inline-start:2px solid var(--line);padding-inline-start:14px}
 .internship .experience-card {max-width:78ch}
 .experience-highlights li {margin-block:8px}
+.internship-reflection {margin-top:18px;padding-inline-start:16px;border-inline-start:2px solid var(--accent);color:var(--muted)}
 @media(max-width:540px) {#expertise dl {grid-template-columns:1fr}.bar nav {row-gap:8px}}

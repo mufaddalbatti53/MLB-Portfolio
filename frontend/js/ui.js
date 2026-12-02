@@ -134,6 +134,7 @@ export function renderExperiences(container, experiences) {
     const highlights = Array.isArray(experience.highlights)
       ? experience.highlights.filter((value) => typeof value === 'string' && value.trim()).slice(0, 8)
       : [];
+    let reflection;
     if (highlights.length) {
       const list = create('ul', 'experience-highlights');
       const products = experience.company === 'Web Graphics Studio' ? [
@@ -142,6 +143,10 @@ export function renderExperiences(container, experiences) {
         ['WGS Payment Tracker','https://payment.webgraphicsstudio.in/']
       ] : [];
       for (const value of highlights) {
+        if (products.length && value.startsWith('Before this internship I mostly built clones.')) {
+          reflection = create('p', 'internship-reflection', value);
+          continue;
+        }
         const item = create('li');
         const product = products.find(([name]) => value.includes(name));
         if (product) {
@@ -153,10 +158,11 @@ export function renderExperiences(container, experiences) {
       }
       // TODO(mufaddal): Nazafat stack/role.
       // TODO(mufaddal): Tracker purpose/role.
-      card.append(list);
+      if (list.childElementCount) card.append(list);
     }
 
     card.append(tagsRow(experience.technologies));
+    if (reflection) card.append(reflection);
     timeline.append(card);
   });
 
