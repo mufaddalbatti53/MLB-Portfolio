@@ -21,10 +21,12 @@ async function check(browser, width) {
       await page.locator('[data-mode="' + mode + '"]').click();
       assert.equal(await page.locator('html').getAttribute('data-theme'), mode);
     }
-    await page.locator('#stack').getByText('Linux & Bash').click();
-    assert.match(await page.locator('#stackNote').innerText(), /WSL/);
+    assert.deepEqual(await page.locator('#stack button').allTextContents(), ['Java 21', 'Spring Boot', 'MongoDB', 'JavaScript']);
+    await page.locator('#stack').getByText('MongoDB').click();
+    assert.match(await page.locator('#stackNote').innerText(), /Document schemas/);
     await page.locator('#flip').click();
     assert.ok(await page.locator('#backNote').isVisible());
+    assert.match(await page.locator('#backNote').innerText(), /permanent home is in Sunel, Rajasthan.*currently live in East Topsia, Kolkata/s);
     await page.locator('#flip').click();
     await page.locator('#queries').getByText('?focus=backend').click();
     await page.locator('#run').click();
@@ -32,12 +34,14 @@ async function check(browser, width) {
     await page.locator('#copy').click();
     await page.waitForFunction(() => /copied|selected/i.test(document.querySelector('#runStatus').textContent));
 
+    assert.deepEqual(await page.locator('#projectList .title').allTextContents(),
+      ['MLB Full-Stack Portfolio & Custom CMS', 'CompliScan Prototype', 'WGS Order Processing']);
     await page.locator('#filters').getByText('Systems & Prototypes').click();
     assert.equal(await page.locator('.project').count(),2);
-    await page.locator('#filterText').fill('Linux');
+    await page.locator('#filterText').fill('WGS');
     assert.equal(await page.locator('.project').count(),1);
     await page.locator('.project').click();
-    assert.match(await page.locator('#caseTitle').innerText(), /Shell Suite/);
+    assert.equal(await page.locator('#caseTitle').innerText(), 'WGS Order Processing');
     await page.keyboard.press('Escape');
     await page.locator('#filterText').fill('nothing-matches');
     await page.locator('#resetSearch').click();
