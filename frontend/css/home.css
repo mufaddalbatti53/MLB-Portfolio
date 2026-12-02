@@ -29,10 +29,15 @@ dialog{padding:clamp(18px,4vw,32px);background:var(--card);color:var(--ink);bord
 .modal-heading h2 {font-size:2rem}
 .modal-heading button {font-size:1.35rem}
 .architecture-flow__marker {margin-right:10px;color:var(--action)}
-.contact-form,.guestbook form,.field,#feedback-form {display:grid;gap:8px}
+#contact-form,.field,#feedback-form {display:grid;gap:8px}
 .contact-form,.guestbook {padding:clamp(16px,3vw,32px);background:var(--card);border:1px solid var(--line);border-radius:12px}
 .guestbook {margin-top:14px}
-.guestbook form {margin-top:16px}
+.contact-form .form-row {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+.contact-form .check-row {display:flex;align-items:baseline;gap:8px}
+.contact-form input[type=checkbox] {width:auto;flex:none}
+.contact-form__subtitle {font-size:.82rem;color:var(--muted)}
+.contact-form :is(input,textarea) {min-width:0}
+.guestbook summary {font-weight:700}
 .honeypot {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
 .field-error,.form-status--error {color:var(--action)}
 .field-error:empty,.form-status:empty {display:none}

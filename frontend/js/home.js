@@ -22,12 +22,6 @@ function button(text, action) {
   node.addEventListener('click', action);
   return node;
 }
-function read(key, fallback) {
-  try {return JSON.parse(localStorage.getItem('mlb-studio-' + key)) ?? fallback;} catch {return fallback;}
-}
-function save(key, value) {
-  try {localStorage.setItem('mlb-studio-' + key, JSON.stringify(value)); return true;} catch {return false;}
-}
 const setTheme = mode => window.MLBTheme.apply(mode, true);
 function choices(id, options, onChoose) {
   const parent = byId(id);
@@ -118,6 +112,7 @@ byId('resetSearch').addEventListener('click',()=>{byId('filterText').value='';fi
 const sections=['About','Projects','Experience','Expertise','Contact'];
 const commands=()=>[
   ...sections.map(name=>({label:'Go to '+name,act:()=>{location.hash=name.toLowerCase();document.querySelector('#'+name.toLowerCase()).scrollIntoView();}})),
+  {label:'Go to guestbook',act:()=>{ location.hash='contact'; }},
   ...projects.map(p=>({label:p.title,act:()=>openCaseStudy(p)})),
   ...modes.map(({id,label})=>({label:'Switch theme to '+label,act:()=>setTheme(id)}))
 ];
@@ -149,28 +144,6 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{
   const box=d.getBoundingClientRect();
   if(e.target===d&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))d.close();
 }));
-const saved=read('guestbook',[]);
-const notes=Array.isArray(saved)?saved.filter(n=>n&&typeof n.name==='string'&&typeof n.note==='string'&&Number.isFinite(n.at)&&Number.isFinite(new Date(n.at).getTime())).slice(0,50):[];
-function renderNotes(){
-  const list=byId('notes');list.replaceChildren();
-  for(const n of notes){
-    const item=el('li');item.append(el('strong',n.name),el('small',new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'}).format(n.at)),el('p',n.note));list.append(item);
-  }
-}
-function trimRequired(form){
-  for(const input of form.querySelectorAll('[required]')){
-    input.value=input.value.trim();
-    if(!input.reportValidity())return false;
-  }
-  return true;
-}
-renderNotes();
-byId('guest').addEventListener('submit',e=>{
-  e.preventDefault();const form=e.currentTarget;if(!trimRequired(form))return;
-  notes.unshift({name:form.elements.namedItem('name').value,note:form.elements.note.value,at:Date.now()});
-  notes.splice(50);const kept=save('guestbook',notes);renderNotes();form.reset();
-  byId('guestStatus').textContent=kept?'Note added to this browser.':'Note added for this visit.';
-});
 function tick(){const now=new Date();byId('clock').dateTime=now.toISOString();byId('clock').textContent=ist.format(now);}
 tick();setInterval(tick,1000);
 

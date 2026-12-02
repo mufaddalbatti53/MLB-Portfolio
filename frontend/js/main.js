@@ -1,3 +1,4 @@
+import { initSavedNotes, keepNote } from './guestbook.js';
 import { ApiError, getBlogPosts, getExperiences, getPublicProfile, sendContact } from './api.js';
 import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderSkeletons } from './ui.js?v=folio-1';
 import { setAnalyticsConsent, trackPageView } from './analytics.js';
@@ -139,8 +140,8 @@ function initForm() {
   };
   const valuesFromForm = () => ({
     name: form.elements.namedItem('name').value,
-    email: form.elements.namedItem('email').value,
-    subject: form.elements.namedItem('subject').value,
+    email: form.elements.namedItem('email').value.trim(),
+    subject: form.elements.namedItem('subject').value.trim() || 'Guestbook note',
     message: form.elements.namedItem('message').value,
     website: form.elements.namedItem('website').value,
     privacyAccepted: form.elements.namedItem('privacyAccepted').checked
@@ -151,6 +152,7 @@ function initForm() {
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submit.disabled) return;
     status.textContent = '';
     status.className = 'form-status';
     keys.forEach((key) => showError(key, ''));
@@ -163,13 +165,16 @@ function initForm() {
       form.elements.namedItem(Object.keys(errors)[0]).focus();
       return;
     }
+    const keepCopy = form.elements.namedItem('keepCopy').checked;
     submit.disabled = true;
-    submit.textContent = 'Sending message…';
+    submit.textContent = 'Sending your note…';
     try {
       const response = await sendContact(data);
       const reference = typeof response?.referenceId === 'string' ? response.referenceId : '';
       const url = new URL('./thank-you.html', window.location.href);
       if (reference) url.searchParams.set('reference', reference);
+      if (reference && keepCopy) keepNote(data.name.trim(), data.message.trim());
+      form.reset();
       location.assign(url.href);
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors) {
@@ -183,7 +188,7 @@ function initForm() {
       status.classList.add('form-status--error');
     } finally {
       submit.disabled = false;
-      submit.textContent = 'Send message';
+      submit.textContent = 'Send my note ↗';
     }
   });
 }
@@ -279,6 +284,7 @@ window.addEventListener('storage', event => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshPublishedContent();
 });
+initSavedNotes();
 initForm();
 initReceipt();
 initCookieConsent((accepted) => { setAnalyticsConsent(accepted); trackPageView(); });

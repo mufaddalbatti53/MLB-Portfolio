@@ -102,11 +102,14 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.keyboard.press('Enter');
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dusk');
+    assert.equal(await page.locator('#contact form').count(), 1);
+    assert.equal(await page.locator('[name=keepCopy]').isChecked(), false);
+    const savedKey = 'mlb-studio-guestbook';
+    const prior = {name:'Earlier visitor', note:'A browser-only note', at:1700000000000};
+    await page.evaluate(([key, entry]) => localStorage.setItem(key, JSON.stringify([entry])), [savedKey, prior]);
+    await page.reload();
     await page.locator('.guestbook summary').click();
-    await page.locator('#guest [name=name]').fill('Visitor');
-    await page.locator('#guest textarea').fill('A browser note');
-    await page.locator('#guest button').click();
-    assert.match(await page.locator('#notes').innerText(), /A browser note/);
+    assert.match(await page.locator('#notes').innerText(), /A browser-only note/);
     await page.locator('#feedbackOpen').click();
     await page.locator('#feedback-form [value="4"]').check();
     await page.locator('#feedback-form textarea').fill('Feedback from test visitor');
@@ -114,12 +117,32 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.getByText('Thank you. Your feedback was received.').waitFor();
     await page.keyboard.press('Escape');
     const contact = page.locator('#contact-form');
-    for (const [name, value] of Object.entries({name:'Test visitor', email:'visitor@example.test',subject:'Work enquiry',message:'Test contact message'})) {
+    await contact.locator('[type=submit]').click();
+    assert.equal(await contact.locator('[name=name]').getAttribute('aria-invalid'), 'true');
+    const testSubject = width > 600 ? 'Work enquiry' : '';
+    for (const [name, value] of Object.entries({name:'Test visitor', email:'visitor@example.test',subject:testSubject,message:'Test contact message'})) {
       await contact.locator('[name=' + name + ']').fill(value);
     }
-    await contact.locator('[type=checkbox]').check();
+    await contact.locator('[name=privacyAccepted]').check();
+    const keepCopy = reducedMotion === 'reduce';
+    if (keepCopy) await contact.locator('[name=keepCopy]').check();
+    await page.route('**/api/v1/contact', route => route.fulfill({status:429,json:{}}), {times:1});
+    await contact.locator('[type=submit]').click();
+    await page.locator('#form-status').getByText(/Too many messages/).waitFor();
+    assert.equal(await contact.locator('[name=message]').inputValue(), 'Test contact message');
+    assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), savedKey), [prior]);
     await contact.locator('[type=submit]').click();
     await page.waitForURL('**/thank-you.html?reference=*');
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].subject, testSubject || 'Guestbook note');
+    assert.equal('keepCopy' in messages[0], false);
+    const copies = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), savedKey);
+    assert.equal(copies.length, keepCopy ? 2 : 1);
+    assert.deepEqual(copies.at(-1), prior);
+    if (keepCopy) {
+      assert.deepEqual(Object.keys(copies[0]).sort(), ['at','name','note']);
+      assert.equal(copies[0].note, messages[0].message);
+    }
 
     for (const name of ['privacy', 'terms']) {
       await open(name + '.html', '.legal-hero h1');
@@ -173,7 +196,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await visitor.locator('#owner-name').getByText('Portfolio Editor').waitFor();
     await visitor.locator('#education-list').getByText('Computer Science').waitFor();
     await visitor.close();
-    for (const [tab, text] of [['messages','Work enquiry'],['feedback','Feedback from test visitor']]) {
+    for (const [tab, text] of [['messages',testSubject || 'Guestbook note'],['feedback','Feedback from test visitor']]) {
       await page.locator('[data-tab="' + tab + '"]').click();
       await page.locator('.admin-card').getByText(text, {exact:true}).waitFor();
     }
