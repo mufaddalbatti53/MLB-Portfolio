@@ -82,6 +82,26 @@ async function checkLayout(browser, width, reducedMotion) {
       assert.equal(await page.locator('html').getAttribute('data-theme'), mode);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     }
+    const navigation = page.locator('nav[aria-label="Portfolio"] a');
+    const names = ['About','Internship','Projects','Skills','College','Say hi'];
+    assert.deepEqual(await navigation.allTextContents(), names);
+    await page.locator('.skip').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(new URL(page.url()).hash, '#about');
+    for (const name of names) {
+      const link = navigation.getByText(name, {exact:true});
+      await link.click();
+      const hash = await link.getAttribute('href');
+      assert.equal(new URL(page.url()).hash, hash);
+      assert.equal(await page.locator(hash).count(), 1);
+      await page.keyboard.press('Control+k');
+      await page.locator('#commands').getByText('Go to '+name, {exact:true}).click();
+      assert.equal(new URL(page.url()).hash, hash);
+    }
+    await page.waitForFunction(() => document.querySelector('nav [aria-current="location"]')?.hash === '#contact');
+    for (const target of await page.locator('a[href^="#"]').evaluateAll(nodes=>nodes.map(n=>n.hash))) {
+      assert.equal(await page.locator(target).count(), 1, target);
+    }
     assert.deepEqual(await page.locator('#stack button').allTextContents(), ['Java 21','Spring Boot','MongoDB','JavaScript']);
     await page.locator('#stack').getByText('MongoDB').click();
     assert.match(await page.locator('#stackNote').innerText(), /Document schemas/);

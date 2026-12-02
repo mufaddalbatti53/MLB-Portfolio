@@ -52,3 +52,7 @@ select {color:var(--ink);background:var(--bg);padding:8px;font:inherit}
 .cookie-banner a {text-decoration:underline}
 .case-study-actions .button {display:inline-flex}
 footer.wrap {flex-wrap:wrap}
+.internship {padding-block:clamp(44px,6vw,82px);border-top:1px solid var(--line)}
+.bar nav a[aria-current="location"] {text-decoration:underline;text-underline-offset:.4em}
+.bar nav {flex-wrap:wrap}
+.wrap.details:has(#college) {grid-template-columns:1fr}

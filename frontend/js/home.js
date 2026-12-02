@@ -109,10 +109,26 @@ byId('retry-projects').addEventListener('click', refreshProjects);
 bindCaseStudyDialog();
 byId('filterText').addEventListener('input',renderProjects);
 byId('resetSearch').addEventListener('click',()=>{byId('filterText').value='';filter('All');byId('filterText').focus();});
-const sections=['About','Projects','Experience','Expertise','Contact'];
+const navLinks = Array.from(document.querySelectorAll('nav[aria-label="Portfolio"] a'));
+const sections = navLinks.map(link => ({link, section: document.querySelector(link.hash)}));
+let frame = 0;
+function markSection() {
+  frame = 0;
+  const current = sections.filter(({section}) => section.getBoundingClientRect().top <= innerHeight * 0.3).at(-1) || sections[0];
+  sections.forEach(({link}) => {
+    if (link === current.link) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+function scheduleMark() {
+  if (!frame) frame = requestAnimationFrame(markSection);
+}
+window.addEventListener('scroll', scheduleMark, {passive:true});
+window.addEventListener('resize', scheduleMark);
+new ResizeObserver(scheduleMark).observe(document.querySelector('main'));
+markSection();
 const commands=()=>[
-  ...sections.map(name=>({label:'Go to '+name,act:()=>{location.hash=name.toLowerCase();document.querySelector('#'+name.toLowerCase()).scrollIntoView();}})),
-  {label:'Go to guestbook',act:()=>{ location.hash='contact'; }},
+  ...sections.map(({link}) => ({label:'Go to '+link.textContent,act:()=>link.click()})),
   ...projects.map(p=>({label:p.title,act:()=>openCaseStudy(p)})),
   ...modes.map(({id,label})=>({label:'Switch theme to '+label,act:()=>setTheme(id)}))
 ];

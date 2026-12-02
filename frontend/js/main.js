@@ -58,7 +58,7 @@ async function populateProfile() {
         const body=document.createElement('p');body.textContent=[entry.institution,entry.location,entry.score].filter(Boolean).join(' · ');
         card.append(heading,body);fragment.append(card);
       }); education.replaceChildren(fragment);
-      education.parentElement.hidden = !owner.education.length;
+      if (!owner.education.length) education.textContent = 'Education details will appear here.';
     }
   } catch {  }
 }
