@@ -1,7 +1,7 @@
 import { getProjects } from './api.js';
 import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash } from './ui.js?v=folio-1';
 const byId = id => document.getElementById(id);
-const modes = ['paper', 'dusk', 'dark'];
+const modes = window.MLBTheme.modes;
 const tabs = ['overview', '?focus=backend', '?focus=now'];
 const technologies = {
   'Java 21': 'Java 21 models the projects, messages, and contact receipts behind my portfolio API.',
@@ -119,7 +119,7 @@ const sections=['About','Projects','Experience','Expertise','Contact'];
 const commands=()=>[
   ...sections.map(name=>({label:'Go to '+name,act:()=>{location.hash=name.toLowerCase();document.querySelector('#'+name.toLowerCase()).scrollIntoView();}})),
   ...projects.map(p=>({label:p.title,act:()=>openCaseStudy(p)})),
-  ...modes.map(mode=>({label:'Switch theme to '+mode,act:()=>setTheme(mode)}))
+  ...modes.map(({id,label})=>({label:'Switch theme to '+label,act:()=>setTheme(id)}))
 ];
 function results() {
   const list=byId('commands'),term=byId('cmdQuery').value.trim().toLowerCase();list.replaceChildren();

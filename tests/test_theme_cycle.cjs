@@ -39,7 +39,7 @@ controller = createController(false);
 assert.equal(controller.element.dataset.theme, 'dusk');
 for (const mode of ['dusk','dark','paper','dusk']) {
   assert.equal(controller.element.dataset.theme, mode);
-  assert.equal(controller.toggle.caption.textContent, mode[0].toUpperCase()+mode.slice(1));
+  assert.equal(controller.toggle.caption.textContent, ({paper:'Paper',dusk:'Velvet',dark:'Pine'})[mode]);
   controller.click(controller.toggle);
 }
 for (const [mode, color] of Object.entries(colors)) {
@@ -51,7 +51,7 @@ assert.equal(controller.element.dataset.theme, 'paper');
 assert.equal(controller.choices[0].attributes['aria-pressed'], 'true');
 for (const page of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
-  assert.match(html, /theme-init\.js\?v=folio-1/);
+  assert.match(html, /theme-init\.js\?v=materials-1/);
   assert.match(html, /editorial\.css\?v=folio-1/);
   assert.equal((html.match(/data-theme-toggle/g) || []).length, page === 'index.html' ? 0 : 1);
   assert.equal((html.match(/data-mode=/g) || []).length, page === 'index.html' ? 3 : 0);

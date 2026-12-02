@@ -1,8 +1,8 @@
 (() => {
   const MODES = [
     { id: 'paper', label: 'Paper', icon: '☀', scheme: 'light', color: '#FAF8F5' },
-    { id: 'dusk', label: 'Dusk', icon: '◐', scheme: 'dark', color: '#30232E' },
-    { id: 'dark', label: 'Dark', icon: '☾', scheme: 'dark', color: '#132321' }
+    { id: 'dusk', label: 'Velvet', icon: '◐', scheme: 'dark', color: '#30232E' },
+    { id: 'dark', label: 'Pine', icon: '☾', scheme: 'dark', color: '#132321' }
   ];
 
   const modeFor = (value) => MODES.find((mode) => mode.id === value) || MODES[0];
@@ -63,5 +63,5 @@
   });
 
   document.addEventListener('DOMContentLoaded', sync, { once: true });
-  window.MLBTheme = { apply, sync };
+  window.MLBTheme = { apply, sync, modes: MODES.map(({ id, label }) => ({ id, label })) };
 })();

@@ -98,7 +98,7 @@ async function checkLayout(browser, width, reducedMotion) {
     assert.match(page.url(), /#project-portfolio$/);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+k');
-    await page.locator('#cmdQuery').fill('theme to dusk');
+    await page.locator('#cmdQuery').fill('theme to velvet');
     await page.keyboard.press('Enter');
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dusk');
