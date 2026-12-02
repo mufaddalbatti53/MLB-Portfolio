@@ -63,6 +63,31 @@ jobs:
       - name: Run backend unit, validation, rate-limit and security tests
         run: ./mvnw -B test
 
+      - name: Verify browser, API and MongoDB synchronization
+        env:
+          CORS_ALLOWED_ORIGINS: http://127.0.0.1:5500
+          SEED_INITIAL_DATA: "true"
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/portfolio-db-browser" --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+          ./mvnw -q -DskipTests package
+          QA_PASSWORD=$(openssl rand -hex 24)
+          export QA_PASSWORD
+          ADMIN_PASSWORD_HASH=$(printf '%s\n' "$QA_PASSWORD" | htpasswd -niBC 12 owner | cut -d: -f2)
+          export ADMIN_PASSWORD_HASH
+          java -jar target/*.jar > "$RUNNER_TEMP/portfolio-api.log" 2>&1 &
+          api_pid=$!
+          python3 -m http.server 5500 --bind 127.0.0.1 --directory ../frontend > "$RUNNER_TEMP/portfolio-static.log" 2>&1 &
+          static_pid=$!
+          trap 'kill "$api_pid" "$static_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl -fsS http://localhost:8080/api/v1/profile 2>/dev/null | grep -q '2024 to 2028'; then break; fi
+            if ! kill -0 "$api_pid" 2>/dev/null; then tail -50 "$RUNNER_TEMP/portfolio-api.log"; exit 1; fi
+            sleep 1
+          done
+          NODE_PATH="$RUNNER_TEMP/portfolio-db-browser/node_modules" node ../tests/browser_database.cjs
+          docker exec mongo-ci mongosh mlb_portfolio_ci --quiet --eval 'quit(db.contact_messages.countDocuments({message:"Portfolio database round trip",inboxStatus:"ARCHIVED"}) === 1 ? 0 : 1)'
+
   frontend-audit:
     name: Frontend safety and HTML audit
     runs-on: ubuntu-latest
