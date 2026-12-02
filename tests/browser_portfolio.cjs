@@ -102,9 +102,9 @@ async function checkLayout(browser, width, reducedMotion) {
     for (const target of await page.locator('a[href^="#"]').evaluateAll(nodes=>nodes.map(n=>n.hash))) {
       assert.equal(await page.locator(target).count(), 1, target);
     }
-    assert.deepEqual(await page.locator('#stack button').allTextContents(), ['Java 21','Spring Boot','MongoDB','JavaScript']);
+    assert.deepEqual(await page.locator('#stack button').allTextContents(), ['Java 21','Spring Boot','MongoDB','React','Node.js','JavaScript']);
     await page.locator('#stack').getByText('MongoDB').click();
-    assert.match(await page.locator('#stackNote').innerText(), /Document schemas/);
+    assert.match(await page.locator('#stackNote').innerText(), /MongoDB stores/);
     await page.locator('#flip').click();
     assert.match(await page.locator('#backNote').innerText(), /Sunel, Rajasthan.*East Topsia, Kolkata/s);
     await page.locator('#queries').getByText('?focus=backend').click();

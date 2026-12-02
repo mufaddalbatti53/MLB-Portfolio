@@ -129,6 +129,10 @@ public final class DataSeeder implements ApplicationRunner {
             polishPublishedCopy(now);
             states.save(new BootstrapState(EDITORIAL_COPY_VERSION, now));
         }
+        if (!states.existsById("student_portfolio_copy_v7")) {
+            publishStudentCopy(now);
+            states.save(new BootstrapState("student_portfolio_copy_v7", now));
+        }
     }
 
 
@@ -321,6 +325,60 @@ public final class DataSeeder implements ApplicationRunner {
                 "Maintained the screens staff use to enter orders and track their progress.",
                 "Built form controls, added client-side validation, and worked on frontend performance."
             ), now);
+    }
+
+    private void publishStudentCopy(Instant now) {
+        correctSeedField("mlb-full-stack-portfolio", "summary",
+            "A full-stack portfolio with a custom editor for publishing case studies, an inbox for contact messages, and API health monitoring.",
+            "This site, plus a small CMS I wrote so I can publish case studies, read messages and check API health without redeploying.");
+        correctSeedField("mlb-full-stack-portfolio", "problemStatement",
+            "The portfolio needed a way to publish updates without a site redeploy and give visitors a reference after sending a message.",
+            "I wanted to publish updates without redeploying the site, and give people who message me a reference number.");
+        correctSeedField("mlb-full-stack-portfolio", "architectureOverview",
+            "GitHub Pages serves the frontend, Render runs the Java 21 API, and MongoDB Atlas stores the data. Rate limits curb repeated requests, admin sessions are short-lived, and GitHub Actions runs the release checks.",
+            "The frontend is on GitHub Pages, the Java 21 API runs on Render, and the data lives in MongoDB Atlas. Requests are rate-limited, admin logins expire quickly, and GitHub Actions runs checks before each release.");
+        correctSeedField("mlb-full-stack-portfolio", "description",
+            "I built the browser interface in vanilla JavaScript and the admin API in Spring Boot. MongoDB stores the published content.",
+            "Admin logins had to expire quickly but still be revocable. A plain JWT can't be cancelled once it's issued, so I had to add a way to revoke sessions on the server.");
+        correctSeedField("complisca-prototype", "summary",
+            "A prototype that helps officers review sample AICTE applications, inspect extracted fields, and follow up on flagged issues.",
+            "I built CompliScan for SIH 2026 to help reviewers check flagged issues against uploaded documents.");
+        correctSeedField("complisca-prototype", "problemStatement",
+            "Reviewers need to trace flagged issues back to the uploaded documents before making an approval decision.",
+            "Before approving an application, a reviewer has to trace every flagged issue back to the uploaded document.");
+        correctSeedField("complisca-prototype", "architectureOverview",
+            "Uploaded documents go through optical character recognition (OCR) and rule checks. Flagged items appear in a review queue, where an officer verifies the findings and makes the final decision.",
+            "Documents go through OCR and rule checks. Flagged items land in a review queue, and an officer checks the findings and makes the final call.");
+        correctSeedField("complisca-prototype", "description",
+            "A React interface connects to a FastAPI backend so officers can review extracted document fields in one place.",
+            "OCR output is messy, and a flag is useless if the officer can't see where it came from. Linking each flagged issue back to the exact spot in the uploaded document took the most work.");
+        correctSeedField("complisca-prototype", "keyMetrics",
+            List.of("End-to-End Upload → OCR Flow", "Automated Compliance Alerts", "Officer Verification Workflow"),
+            List.of("End-to-End Upload → OCR Flow", "Automated Compliance Alerts", "Officer Verification Workflow", "Shortlisted in the internal hackathon for SIH 2026"));
+        correctSeedField("wgs-order-processing", "summary",
+            "During an internship at Web Graphics Studio, I worked on the forms and validation for tracking print jobs from production through quality review.",
+            "One of three products I built during my internship at Web Graphics Studio. I was part of a team of three, and I did the forms and validation.");
+        correctSeedField("wgs-order-processing", "problemStatement",
+            "Staff needed order forms that work across screen sizes and make each job’s status easy to find.",
+            "Staff needed a form that fit their screens and showed where each print job stood.");
+        correctSeedField("wgs-order-processing", "architectureOverview",
+            "The order form checks inputs before submission. After inspection, approved jobs go to billing. Jobs that fail inspection go back to the production partner with a reason.",
+            "The form checks the details before an order goes through. Jobs that pass inspection go to billing. The others go back to the production partner with a reason.");
+        updateOriginalField(Experience.class, Criteria.where("company").is("Web Graphics Studio").and("role").is("Software Developer Intern"),
+            "summary", "Remote internship focused on the responsive interface for processing print orders.",
+            "I built three products in six months at Web Graphics Studio.", now);
+        updateOriginalField(Experience.class, Criteria.where("company").is("Web Graphics Studio").and("role").is("Software Developer Intern"),
+            "highlights", List.of("Maintained the screens staff use to enter orders and track their progress.", "Built form controls, added client-side validation, and worked on frontend performance."),
+            List.of("Nazafat is a community website.", "I built the forms and validation for WGS Order Processing as part of a team of three.", "I used the MERN stack for the WGS Payment Tracker.", "I started with AppSheet in my first month, then moved to writing code. I used WordPress for hosting.", "Before this internship I mostly built clones. Working with real clients was hard at first. I had to listen to what they actually needed, and different people wanted different things. My boss helped me get better at it over the months."), now);
+        updateOriginalField(Experience.class, Criteria.where("company").is("Web Graphics Studio").and("role").is("Software Developer Intern"),
+            "technologies", List.of("HTML5", "CSS3", "JavaScript", "UI/UX", "Web Optimization"),
+            List.of("HTML", "CSS", "JavaScript", "MongoDB", "Express", "React", "Node.js"), now);
+        updateOriginalField(PortfolioProfile.class, Criteria.where("_id").is("owner"), "tagline",
+            "Full-stack developer based in Kolkata", "Third-year B.Tech CSE student at NSEC Kolkata", now);
+        Query college = Query.query(Criteria.where("_id").is("owner").and("education").elemMatch(
+            Criteria.where("qualification").is("B.Tech (CSE)").and("institution").is("Netaji Subhash Engineering College")));
+        mongo.updateFirst(college, new Update().set("education.$.qualification", "B.Tech CSE · 2024 to 2028")
+            .set("updatedAt", now), PortfolioProfile.class);
     }
 
     private void updateOriginalField(Class<?> type, Criteria record, String field, Object original, Object replacement, Instant now) {

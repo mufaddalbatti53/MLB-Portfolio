@@ -136,7 +136,22 @@ export function renderExperiences(container, experiences) {
       : [];
     if (highlights.length) {
       const list = create('ul', 'experience-highlights');
-      highlights.forEach((value) => list.append(create('li', '', value)));
+      const products = experience.company === 'Web Graphics Studio' ? [
+        ['Nazafat','https://nazafat.webgraphicsstudio.in/'],
+        ['WGS Order Processing','https://oder.webgraphicsstudio.in/'],
+        ['WGS Payment Tracker','https://payment.webgraphicsstudio.in/']
+      ] : [];
+      for (const value of highlights) {
+        const item = create('li');
+        const product = products.find(([name]) => value.includes(name));
+        if (product) {
+          const [name, url] = product;
+          const start = value.indexOf(name);
+          item.append(value.slice(0,start), externalLink(url,name), value.slice(start+name.length));
+        } else { item.textContent = value; }
+        list.append(item);
+      }
+      // TODO(mufaddal): confirm Nazafat's stack, the Payment Tracker's purpose, and your role on both products.
       card.append(list);
     }
 
@@ -216,6 +231,11 @@ function renderCaseStudy(project) {
   const architecture = caseStudySection('Approach', project.architectureOverview || project.description);
   if (architecture) content.append(architecture);
 
+  if (['mlb-full-stack-portfolio','complisca-prototype'].includes(project.slug)) {
+    // TODO(mufaddal): review both first-person difficulty drafts before treating them as final.
+    const challenge = caseStudySection('What was hard', project.description);
+    if (challenge) content.append(challenge);
+  }
   const flow = architectureFlow(project.architectureFlow);
   if (flow) content.append(flow);
 

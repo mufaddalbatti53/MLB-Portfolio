@@ -4,10 +4,12 @@ const byId = id => document.getElementById(id);
 const modes = window.MLBTheme.modes;
 const tabs = ['overview', '?focus=backend', '?focus=now'];
 const technologies = {
-  'Java 21': 'Java 21 models the projects, messages, and contact receipts behind my portfolio API.',
-  'Spring Boot': 'Controllers handle HTTP requests, services check the rules, and repositories handle storage.',
-  'MongoDB': 'Document schemas keep case studies, contact receipts, and their changing status together.',
-  'JavaScript': 'Small browser modules handle project search, form validation, and keyboard shortcuts.'
+  'Java 21': 'Java 21 and Spring Boot for the API behind this site. MERN for the WGS Payment Tracker. React and FastAPI for CompliScan.',
+  'Spring Boot': 'Spring Boot runs the API behind this portfolio.',
+  'MongoDB': 'MongoDB stores the case studies and private notes for this site.',
+  'React': 'I used React for CompliScan and the WGS Payment Tracker.',
+  'Node.js': 'Node and Express run the API for the WGS Payment Tracker.',
+  'JavaScript': 'I used JavaScript for the forms and validation in WGS Order Processing.'
 };
 let projects = [];
 function el(tag, text, cls) {
@@ -76,6 +78,8 @@ function renderProjects() {
     const row=button('',()=>openCaseStudy(p));row.className='project';row.setAttribute('aria-label','Read case study: '+p.title);
     const glyph=el('span',p.featured ? '✳' : '↗','glyph'); glyph.setAttribute('aria-hidden','true');
     const copy=el('span');copy.append(el('span',p.title,'title'),el('span',p.summary,'desc'));
+    const recognition = (p.keyMetrics || []).find(metric => metric === 'Shortlisted in the internal hackathon for SIH 2026');
+    if (recognition) copy.append(el('small', recognition, 'recognition'));
     row.append(glyph,copy,el('span','↗','arrow'));list.append(row);
   }
   byId('noProjects').hidden=!!found.length || !projects.length;
