@@ -23,7 +23,10 @@ async function checkLayout(browser, width, reducedMotion) {
   });
   let loggedIn = false;
   let published = true;
-  let profile = {fullName:'Mufaddal Battiwala', brand:'MLB.', education:[]};
+  let profile = {fullName:'Mufaddal Battiwala', brand:'MLB.', education:[],
+    phone:'+91 907933526', githubUrl:'https://github.com/mufaddalbatti53',
+    linkedinUrl:'https://www.linkedin.com/in/mufaddal-tech/', instagramHandle:'mlb1606',
+    websiteUrl:'https://mufaddalbatti53.github.io/MLB-Portfolio/'};
   const messages = [], feedback = [];
   const errors = [];
   await context.route('**/*', async route => {
@@ -123,6 +126,12 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dusk');
     assert.equal(await page.locator('#contact form').count(), 1);
+    if (width === 390) {
+      await page.setViewportSize({width:320,height:850});
+      await page.locator('.social [data-profile-website]').waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'full contact links fit at 320px');
+      await page.setViewportSize({width,height:850});
+    }
     assert.equal(await page.locator('[name=keepCopy]').isChecked(), false);
     const savedKey = 'mlb-studio-guestbook';
     const prior = {name:'Earlier visitor', note:'A browser-only note', at:1700000000000};
