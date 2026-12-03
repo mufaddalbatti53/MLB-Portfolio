@@ -47,7 +47,6 @@ byId('flip').addEventListener('click', () => {
   void picture.offsetWidth;
   picture.classList.add('turn');
 });
-// TODO(mufaddal): Current learning topic.
 const apiViews = {
   overview: {
     name: 'Mufaddal Battiwala', college: 'NSEC Kolkata', semester: 5, graduating: 2028,
@@ -59,7 +58,12 @@ const apiViews = {
   },
   '?focus=now': {
     projects: ['MLB Full-Stack Portfolio & Custom CMS', 'CompliScan Prototype', 'WGS Order Processing'],
-    currentlyLearning: null, graduation: 'Around May or June 2028'
+    currentlyLearning: {
+      course: 'Placement 360', provider: 'GeeksforGeeks', language: 'Java', format: 'Self-paced',
+      topics: ['Programming', 'Data structures and algorithms', 'Object-oriented programming', 'Low-level design', 'SQL', 'Core CS subjects', 'Aptitude', 'Interview preparation'],
+      practice: ['Coding problems', 'Company-tagged questions', 'Mock assessments']
+    },
+    graduation: 'Around May or June 2028'
   }
 };
 let query, output;
