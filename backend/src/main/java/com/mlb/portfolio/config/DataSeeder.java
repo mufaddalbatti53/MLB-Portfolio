@@ -133,6 +133,10 @@ public final class DataSeeder implements ApplicationRunner {
             publishStudentCopy(now);
             states.save(new BootstrapState("student_portfolio_copy_v7", now));
         }
+        if (!states.existsById("project_screenshots_v8")) {
+            publishProjectScreenshots(now);
+            states.save(new BootstrapState("project_screenshots_v8", now));
+        }
     }
 
 
@@ -384,6 +388,35 @@ public final class DataSeeder implements ApplicationRunner {
     private void updateOriginalField(Class<?> type, Criteria record, String field, Object original, Object replacement, Instant now) {
         Query exactMatch = Query.query(record.and(field).is(original));
         mongo.updateFirst(exactMatch, new Update().set(field, replacement).set("updatedAt", now), type);
+    }
+
+    private void publishProjectScreenshots(Instant now) {
+        String shop = "luqmanjee-autocentre";
+        if (projects.findBySlug(shop).isEmpty()) {
+            upsertCaseStudy(shop, "Luqmanjee Autocentre",
+                "A storefront for genuine two-wheeler parts in Kolkata. Riders can browse by brand or category, order parts and track their order.",
+                "The shop brings the catalogue, checkout and order tracking together with an admin area for stock, orders and GST invoices.",
+                "Riders need to find the right spare part, and the shop needs to keep track of stock and orders.",
+                "A React storefront reads the parts catalogue from MongoDB. Customers can order through Razorpay or WhatsApp, and the shop manages fulfilment and invoices in its admin area.",
+                List.of("Browse parts by brand or category", "Choose a part and place an order", "Track the order"),
+                List.of("Product catalogue", "Order tracking", "GST invoices"),
+                List.of("React", "MongoDB", "Tailwind CSS", "Vercel"),
+                null, "https://www.luqmanjeeautocentre.in/", 25, now);
+        }
+        addScreenshot("mlb-full-stack-portfolio", "portfolio", "Portfolio homepage with my portrait and profile", now);
+        addScreenshot("complisca-prototype", "compliscan", "CompliScan workload and pendency overview", now);
+        addScreenshot("wgs-order-processing", "orders", "WGS order workflow from production to billing", now);
+        addScreenshot(shop, "autocentre", "Luqmanjee Autocentre storefront for two-wheeler parts", now);
+        String lesson = "Before this internship I mostly built clones. Working with real clients was hard at first. I had to listen to what they actually needed, and different people wanted different things. My boss helped me get better at it over the months.";
+        Query internship = Query.query(Criteria.where("company").is("Web Graphics Studio").and("highlights").is(lesson));
+        mongo.updateFirst(internship, new Update().set("highlights.$", "Building for clients taught me to listen before I started coding.")
+            .set("updatedAt", now), Experience.class);
+    }
+
+    private void addScreenshot(String slug, String file, String alt, Instant now) {
+        Query withoutImage = Query.query(Criteria.where("slug").is(slug).and("imageUrl").in(null, ""));
+        String url = "https://mufaddalbatti53.github.io/MLB-Portfolio/assets/work/" + file + ".webp";
+        mongo.updateFirst(withoutImage, new Update().set("imageUrl", url).set("imageAlt", alt).set("updatedAt", now), Project.class);
     }
 
     private void seedCaseStudies(Instant now) {

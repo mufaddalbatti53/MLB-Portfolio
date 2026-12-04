@@ -1,6 +1,6 @@
 import { initSavedNotes, keepNote } from './guestbook.js';
 import { ApiError, getBlogPosts, getExperiences, getPublicProfile, sendContact } from './api.js';
-import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderSkeletons } from './ui.js?v=folio-1';
+import { initCookieConsent, renderBlogPosts, renderEmpty, renderExperiences, renderSkeletons } from './ui.js?v=showcase-1';
 import { setAnalyticsConsent, trackPageView } from './analytics.js';
 import { initTheme } from './theme.js?v=folio-1';
 import { initSearch } from './search.js';
@@ -188,7 +188,7 @@ function initForm() {
       status.classList.add('form-status--error');
     } finally {
       submit.disabled = false;
-      submit.textContent = 'Send my note ↗';
+      submit.textContent = 'Send my note';
     }
   });
 }
@@ -200,7 +200,7 @@ function initReceipt() {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reference || '')) return;
   receipt.textContent = reference;
   receipt.parentElement.hidden = false;
-  document.getElementById('receipt-detail').textContent = 'Your message was received. Save this reference for any follow-up.';
+  document.getElementById('receipt-detail').textContent = 'Got it, thanks for writing to me. Keep this reference if you want to follow up.';
   const copy = document.getElementById('copy-reference');
   copy.hidden = false;
   copy.addEventListener('click', async () => {
@@ -249,24 +249,11 @@ function initLegalContents() {
   update();
 }
 
-function initWorkspaceMotion() {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(({ target, isIntersecting }) => {
-      if (!isIntersecting) return;
-      target.classList.add('workspace-enter');
-      observer.unobserve(target);
-    });
-  }, { threshold: .12 });
-  document.querySelectorAll('.section-head, .contact-intro, .profile-summary__card, .legal-section h2').forEach((element) => observer.observe(element));
-}
-
 const base = document.querySelector('base')?.href;
 if (base && ['studio', 'studio/index.html'].some(path => location.pathname.replace(/\/$/, '') === new URL(path, base).pathname)) {
   location.replace(base + location.search + location.hash);
 }
 initTheme();
-initWorkspaceMotion();
 initLegalContents();
 initSearch();
 initFeedback();

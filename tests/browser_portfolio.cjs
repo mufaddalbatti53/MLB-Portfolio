@@ -212,7 +212,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.bringToFront();
     await page.getByRole('button', {name:'Unpublish',exact:true}).click();
     await visitor.bringToFront();
-    await visitor.getByText('No projects have been published yet.').waitFor();
+    await visitor.getByText('My project shelf is empty for now. Check back soon.').waitFor();
     await page.bringToFront();
     await page.getByRole('button', {name:'Publish',exact:true}).click();
     await visitor.bringToFront();

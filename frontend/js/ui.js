@@ -32,6 +32,19 @@ function externalLink(url, text, className = '') {
   return anchor;
 }
 
+export function projectScreenshot(project) {
+  const url = validatedUrl(project.imageUrl);
+  if (!url) return null;
+  const image = create('img', 'work-preview');
+  const assetBase = 'https://mufaddalbatti53.github.io/MLB-Portfolio/assets/work/';
+  image.src = url.startsWith(assetBase) ? './assets/work/' + url.slice(assetBase.length) : url;
+  image.alt = project.imageAlt || project.title + ' screenshot';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.addEventListener('error', () => image.remove(), {once:true});
+  return image;
+}
+
 export function renderSkeletons(container, count) {
   container.replaceChildren();
   for (let i = 0; i < count; i += 1) {
@@ -77,20 +90,6 @@ function monthLabel(value) {
     : '';
 }
 
-function durationMonths(startValue, endValue, current) {
-  const start = parseDate(startValue);
-  const end = current ? new Date() : parseDate(endValue);
-  if (!start || !end || end < start) return '';
-  const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12
-    + end.getUTCMonth() - start.getUTCMonth() + 1;
-  return `${months} mo${months === 1 ? '' : 's'}`;
-}
-
-function employmentLabel(value) {
-  if (value === 'Internship · Part-Time') return 'Part-Time Internship';
-  return typeof value === 'string' ? value.replace(' · ', ' ') : '';
-}
-
 function workModeLabel(value) {
   if (typeof value !== 'string') return '';
   const match = value.match(/\(([^)]+)\)/);
@@ -118,16 +117,11 @@ export function renderExperiences(container, experiences) {
     header.append(heading);
 
     const meta = create('div', 'experience-meta');
-    [employmentLabel(experience.employmentType), workModeLabel(experience.workMode), experience.location]
-      .filter(Boolean)
-      .forEach((value) => meta.append(create('span', 'experience-pill', value)));
-
     const start = monthLabel(experience.startDate);
     const end = experience.current ? 'Present' : monthLabel(experience.endDate);
-    const months = durationMonths(experience.startDate, experience.endDate, experience.current);
-    const period = [start && end ? `${start} – ${end}` : start, months].filter(Boolean).join(' • ');
-    if (period) meta.append(create('span', 'experience-pill experience-pill--date', period));
-
+    const period = [start,end].filter(Boolean).join(' to ').replace(/^(\w+) (\d{4}) to (\w+) \2$/, '$1 to $3 $2');
+    const mode = experience.workMode?.startsWith('Remote') ? 'Remote' : workModeLabel(experience.workMode);
+    meta.textContent = [period, mode || experience.location].filter(Boolean).join(' · ');
     card.append(marker, header, meta);
     if (experience.summary) card.append(create('p', 'experience-summary', experience.summary));
 
@@ -137,27 +131,36 @@ export function renderExperiences(container, experiences) {
     let reflection;
     if (highlights.length) {
       const list = create('ul', 'experience-highlights');
+      const gallery = create('div', 'internship-products');
       const products = experience.company === 'Web Graphics Studio' ? [
-        ['Nazafat','https://nazafat.webgraphicsstudio.in/'],
-        ['WGS Order Processing','https://oder.webgraphicsstudio.in/'],
-        ['WGS Payment Tracker','https://payment.webgraphicsstudio.in/']
+        ['Nazafat','https://nazafat.webgraphicsstudio.in/','nazafat','Nazafat community application selection page'],
+        ['WGS Order Processing','https://oder.webgraphicsstudio.in/','orders','Order processing workflow from production to billing'],
+        ['WGS Payment Tracker','https://payment.webgraphicsstudio.in/','payment','WGS Payment Tracker welcome screen']
       ] : [];
       for (const value of highlights) {
-        if (products.length && value.startsWith('Before this internship I mostly built clones.')) {
+        if (products.length && (value.startsWith('Before this internship I mostly built clones.') || value === 'Building for clients taught me to listen before I started coding.')) {
           reflection = create('p', 'internship-reflection', value);
           continue;
         }
         const item = create('li');
         const product = products.find(([name]) => value.includes(name));
         if (product) {
-          const [name, url] = product;
-          const start = value.indexOf(name);
-          item.append(value.slice(0,start), externalLink(url,name), value.slice(start+name.length));
-        } else { item.textContent = value; }
+          const [name, url, file, alt] = product;
+          const link = externalLink(url, '', 'internship-product');
+          const img = create('img', 'work-preview');
+          img.src = './assets/work/' + file + '.webp';
+          img.alt = alt;
+          img.loading = 'lazy';
+          link.append(img, create('strong','',name), create('span','',value));
+          gallery.append(link);
+          continue;
+        }
+        item.textContent = value;
         list.append(item);
       }
       // TODO(mufaddal): Nazafat stack/role.
       // TODO(mufaddal): Tracker purpose/role.
+      if (gallery.childElementCount) card.append(gallery);
       if (list.childElementCount) card.append(list);
     }
 
@@ -236,6 +239,8 @@ function renderCaseStudy(project) {
     intro.append(create('strong', 'recognition', shortlistRecognition));
   }
   intro.append(create('p', 'case-study-summary', project.summary || 'Project overview'));
+  const image = projectScreenshot(project);
+  if (image) intro.append(image);
   content.append(intro);
 
   const problem = caseStudySection('The problem', project.problemStatement || project.description);

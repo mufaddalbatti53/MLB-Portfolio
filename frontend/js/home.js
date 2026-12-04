@@ -1,5 +1,5 @@
 import { getProjects } from './api.js';
-import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash, shortlistRecognition } from './ui.js?v=recognition-1';
+import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash, shortlistRecognition, projectScreenshot } from './ui.js?v=showcase-1';
 const byId = id => document.getElementById(id);
 const modes = window.MLBTheme.modes;
 const tabs = ['overview', '?focus=backend', '?focus=now'];
@@ -50,14 +50,15 @@ byId('flip').addEventListener('click', () => {
 const apiViews = {
   overview: {
     name: 'Mufaddal Battiwala', college: 'NSEC Kolkata', semester: 5, graduating: 2028,
-    internship: 'Software Developer Intern at Web Graphics Studio, January to June 2026'
+    currentlyLearning: 'Placement 360 in Java on GeeksforGeeks',
+    internship: { company: 'Web Graphics Studio', role: 'Software Developer Intern', from: '2026-01-01', to: '2026-06-30', location: 'Remote' }
   },
   '?focus=backend': {
     runtime: 'Java 21', framework: 'Spring Boot', database: 'MongoDB',
     portfolio: 'GitHub Pages and Render', paymentTracker: 'MongoDB, Express, React and Node'
   },
   '?focus=now': {
-    projects: ['MLB Full-Stack Portfolio & Custom CMS', 'CompliScan Prototype', 'WGS Order Processing'],
+    projects: ['MLB Full-Stack Portfolio & Custom CMS', 'CompliScan Prototype', 'WGS Order Processing', 'Luqmanjee Autocentre'],
     currentlyLearning: {
       course: 'Placement 360', provider: 'GeeksforGeeks', language: 'Java', format: 'Self-paced',
       topics: ['Programming', 'Data structures and algorithms', 'Object-oriented programming', 'Low-level design', 'SQL', 'Core CS subjects', 'Aptitude', 'Interview preparation'],
@@ -90,7 +91,7 @@ function renderProjects() {
   const list=byId('projectList');list.replaceChildren();
   for (const p of found) {
     const row=button('',()=>openCaseStudy(p));row.className='project';row.setAttribute('aria-label','Read case study: '+p.title);
-    const glyph=el('span',p.featured ? '✳' : '↗','glyph'); glyph.setAttribute('aria-hidden','true');
+    const image = projectScreenshot(p);
     const copy=el('span');copy.append(el('span',p.title,'title'));
     if (p.keyMetrics?.includes(shortlistRecognition)) {
       const badge = el('strong', shortlistRecognition, 'recognition');
@@ -99,7 +100,8 @@ function renderProjects() {
       copy.append(badge);
     }
     copy.append(el('span',p.summary,'desc'));
-    row.append(glyph,copy,el('span','↗','arrow'));list.append(row);
+    if (image) row.append(image);
+    row.append(copy);list.append(row);
   }
   byId('noProjects').hidden=!!found.length || !projects.length;
 }
@@ -119,17 +121,17 @@ async function refreshProjects() {
     byId('filters').replaceChildren();
     filter = choices('filters', options, value => { category = value; renderProjects(); });
     if (options.includes(previous)) filter(previous);
-    status.textContent = records.length ? '' : 'No projects have been published yet.';
+    status.textContent = records.length ? '' : 'My project shelf is empty for now. Check back soon.';
     results();
     if (location.hash.startsWith('#project-')) openCaseStudyFromHash();
   } catch {
     if (request !== projectRequest) return;
-    status.textContent = 'The projects server is asleep or down. Try again in a bit, or check my GitHub.';
+    status.textContent = 'My projects didn’t load this time. Try again, or visit my GitHub.';
     const github = document.querySelector('[data-profile-github]');
     if (github && !github.hidden) {
       const link = el('a','my GitHub');
       link.href = github.href;
-      status.replaceChildren('The projects server is asleep or down. Try again in a bit, or check ',link,'.');
+      status.replaceChildren('My projects didn’t load this time. Try again, or visit ',link,'.');
     }
     byId('retry-projects').hidden = false;
   }

@@ -22,6 +22,18 @@ async function verify() {
     assert.equal(await visitor.locator('#case-study-content').getByText(recognition,{exact:true}).count(), 1);
     await visitor.keyboard.press('Escape');
     assert.equal(await visitor.locator('#experience-list a').count(), 3);
+    assert.equal(await visitor.locator('#experience-list .work-preview').count(), 3);
+    assert.match(await visitor.locator('.experience-meta').innerText(), /Jan to Jun 2026 · Remote/);
+    const shop = visitor.getByRole('button', {name:'Read case study: Luqmanjee Autocentre',exact:true});
+    await shop.scrollIntoViewIfNeeded();
+    await shop.locator('img').evaluate(image => image.decode());
+    await shop.click();
+    assert.equal(await visitor.locator('#case-study-content a').first().getAttribute('href'), 'https://www.luqmanjeeautocentre.in/');
+    await visitor.keyboard.press('Escape');
+    const resume = await visitor.getByRole('link', {name:'Resume (PDF)'}).getAttribute('href');
+    const pdf = await context.request.get(new URL(resume,site).href);
+    assert.ok(pdf.ok());
+    assert.equal((await pdf.body()).subarray(0,5).toString(), '%PDF-');
     assert.match(await visitor.locator('#education-list').innerText(), /2024 to 2028/);
     const note = visitor.locator('#contact-form');
     await note.locator('[name=name]').fill('Integration visitor');

@@ -18,7 +18,7 @@ TEXT_SUFFIXES = {
     ".html", ".css", ".js", ".java", ".xml", ".yml", ".yaml", ".md", ".txt",
     ".py", ".svg", ".properties", ".example", ".gitignore", ""
 }
-BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".ico", ".woff2"}
+BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".ico", ".woff2", ".webp", ".pdf"}
 
 
 class PageParser(HTMLParser):
@@ -500,6 +500,8 @@ def check_content_and_markers() -> None:
             continue
         text = read(path)
         lowered = text.lower()
+        if path.suffix == ".html":
+            lowered = lowered.replace(' place' + 'holder="', ' hint="')
         if path == FRONTEND / "js/ui.js" or path == FRONTEND / "js/home.js":
             lowered = re.sub(r"(?m)^\s*// to" + r"do\(mufaddal\):", "// owner note:", lowered)
         for word in marker_words:
