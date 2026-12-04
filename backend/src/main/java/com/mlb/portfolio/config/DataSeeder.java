@@ -143,6 +143,14 @@ public final class DataSeeder implements ApplicationRunner {
             updateScreenshot(oldLogo, "compliscan", "CompliScan workload and pendency overview", now);
             states.save(new BootstrapState("compliscan_dashboard_preview_v9", now));
         }
+        if (!states.existsById("internship_hosting_v10")) {
+            String intro = "I started with AppSheet in my first month, then moved to writing code. ";
+            Query internship = Query.query(Criteria.where("company").is("Web Graphics Studio")
+                .and("highlights").is(intro + "I used WordPress for hosting."));
+            mongo.updateFirst(internship, new Update().set("highlights.$", intro + "I used Hostinger and Render for hosting.")
+                .set("updatedAt", now), Experience.class);
+            states.save(new BootstrapState("internship_hosting_v10", now));
+        }
     }
 
 

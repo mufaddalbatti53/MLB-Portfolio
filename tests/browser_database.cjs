@@ -24,6 +24,7 @@ async function verify() {
     await visitor.keyboard.press('Escape');
     assert.equal(await visitor.locator('#experience-list a').count(), 3);
     assert.equal(await visitor.locator('#experience-list .work-preview').count(), 3);
+    assert.match(await visitor.locator('#experience-list').innerText(), /I used Hostinger and Render for hosting\./);
     assert.match(await visitor.locator('.experience-meta').innerText(), /Jan to Jun 2026 · Remote/);
     const shop = visitor.getByRole('button', {name:'Read case study: Luqmanjee Autocentre',exact:true});
     await shop.scrollIntoViewIfNeeded();
