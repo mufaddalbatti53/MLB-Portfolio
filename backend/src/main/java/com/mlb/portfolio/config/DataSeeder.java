@@ -137,6 +137,12 @@ public final class DataSeeder implements ApplicationRunner {
             publishProjectScreenshots(now);
             states.save(new BootstrapState("project_screenshots_v8", now));
         }
+        if (!states.existsById("compliscan_dashboard_preview_v9")) {
+            Query oldLogo = Query.query(Criteria.where("slug").is("complisca-prototype")
+                .and("imageUrl").is("https://prototype-complisca.vercel.app/logo-icon.png"));
+            updateScreenshot(oldLogo, "compliscan", "CompliScan workload and pendency overview", now);
+            states.save(new BootstrapState("compliscan_dashboard_preview_v9", now));
+        }
     }
 
 
@@ -415,8 +421,12 @@ public final class DataSeeder implements ApplicationRunner {
 
     private void addScreenshot(String slug, String file, String alt, Instant now) {
         Query withoutImage = Query.query(Criteria.where("slug").is(slug).and("imageUrl").in(null, ""));
+        updateScreenshot(withoutImage, file, alt, now);
+    }
+
+    private void updateScreenshot(Query targets, String file, String alt, Instant now) {
         String url = "https://mufaddalbatti53.github.io/MLB-Portfolio/assets/work/" + file + ".webp";
-        mongo.updateFirst(withoutImage, new Update().set("imageUrl", url).set("imageAlt", alt).set("updatedAt", now), Project.class);
+        mongo.updateFirst(targets, new Update().set("imageUrl", url).set("imageAlt", alt).set("updatedAt", now), Project.class);
     }
 
     private void seedCaseStudies(Instant now) {

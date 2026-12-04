@@ -16,6 +16,7 @@ async function verify() {
     await visitor.keyboard.press('Escape');
     const recognition = 'Shortlisted in the internal hackathon for SIH 2026';
     const compliScan = visitor.getByRole('button', {name:'Read case study: CompliScan Prototype',exact:true});
+    assert.match(await compliScan.locator('img').getAttribute('src'), /\/compliscan\.webp$/);
     assert.equal(await compliScan.locator('.recognition').innerText(), recognition);
     await compliScan.click();
     assert.equal(await visitor.locator('.case-study-intro .recognition').innerText(), recognition);
