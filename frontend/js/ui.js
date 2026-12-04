@@ -207,6 +207,8 @@ function architectureFlow(values) {
   return section;
 }
 
+export const shortlistRecognition = 'Shortlisted in the internal hackathon for SIH 2026';
+
 function metricGrid(values) {
   const metrics = Array.isArray(values) ? values.filter((value) => typeof value === 'string' && value.trim()).slice(0, 4) : [];
   if (!metrics.length) return null;
@@ -229,6 +231,10 @@ function renderCaseStudy(project) {
 
   const intro = create('div', 'case-study-intro');
   intro.append(create('p', 'case-study-kicker', 'Case study'));
+  const metrics = Array.isArray(project.keyMetrics) ? project.keyMetrics : [];
+  if (metrics.includes(shortlistRecognition)) {
+    intro.append(create('strong', 'recognition', shortlistRecognition));
+  }
   intro.append(create('p', 'case-study-summary', project.summary || 'Project overview'));
   content.append(intro);
 
@@ -246,8 +252,8 @@ function renderCaseStudy(project) {
   const flow = architectureFlow(project.architectureFlow);
   if (flow) content.append(flow);
 
-  const metrics = metricGrid(project.keyMetrics);
-  if (metrics) content.append(metrics);
+  const workflow = metricGrid(metrics.filter(metric => metric !== shortlistRecognition));
+  if (workflow) content.append(workflow);
 
   const stack = Array.isArray(project.technologies) && project.technologies.length
     ? append(create('section', 'case-study-section'), create('h3', '', 'Tech Stack'), tagsRow(project.technologies))

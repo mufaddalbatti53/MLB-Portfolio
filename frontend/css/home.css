@@ -63,7 +63,11 @@ html[data-theme="paper"]:has(.polaroid) {--accent:#95617E;--action:color-mix(in 
 .margin-note {font:500 clamp(1.1rem,1.9vw,1.45rem)/1.25 Caveat,cursive;color:var(--action);text-align:center;align-self:center;margin:-6px 0 4px}
 .colophon {color:var(--muted)}
 .experience-highlights a,#feed-status a {color:var(--action);text-decoration:underline;text-underline-offset:.2em}
-.recognition {display:block;color:var(--action);margin-top:4px}
+.recognition {
+  display:block;width:fit-content;max-width:100%;margin:8px 0;padding:5px 10px;
+  color:var(--action);background:var(--tint);border-inline-start:3px solid var(--action);
+  border-radius:2px;font-size:.82rem;font-weight:700;line-height:1.45;
+}
 #expertise dl {display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #expertise dl>div {border-top:1px solid var(--line);padding:14px 4px;background:var(--bg)}
 #college .skill-card {border-inline-start:2px solid var(--line);padding-inline-start:14px}

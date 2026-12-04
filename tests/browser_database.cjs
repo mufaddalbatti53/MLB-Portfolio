@@ -14,6 +14,13 @@ async function verify() {
     await project.click();
     assert.match(await visitor.locator('#case-study-content').innerText(), /What was hard/);
     await visitor.keyboard.press('Escape');
+    const recognition = 'Shortlisted in the internal hackathon for SIH 2026';
+    const compliScan = visitor.getByRole('button', {name:'Read case study: CompliScan Prototype',exact:true});
+    assert.equal(await compliScan.locator('.recognition').innerText(), recognition);
+    await compliScan.click();
+    assert.equal(await visitor.locator('.case-study-intro .recognition').innerText(), recognition);
+    assert.equal(await visitor.locator('#case-study-content').getByText(recognition,{exact:true}).count(), 1);
+    await visitor.keyboard.press('Escape');
     assert.equal(await visitor.locator('#experience-list a').count(), 3);
     assert.match(await visitor.locator('#education-list').innerText(), /2024 to 2028/);
     const note = visitor.locator('#contact-form');

@@ -1,5 +1,5 @@
 import { getProjects } from './api.js';
-import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash } from './ui.js?v=folio-1';
+import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash, shortlistRecognition } from './ui.js?v=recognition-1';
 const byId = id => document.getElementById(id);
 const modes = window.MLBTheme.modes;
 const tabs = ['overview', '?focus=backend', '?focus=now'];
@@ -91,9 +91,14 @@ function renderProjects() {
   for (const p of found) {
     const row=button('',()=>openCaseStudy(p));row.className='project';row.setAttribute('aria-label','Read case study: '+p.title);
     const glyph=el('span',p.featured ? '✳' : '↗','glyph'); glyph.setAttribute('aria-hidden','true');
-    const copy=el('span');copy.append(el('span',p.title,'title'),el('span',p.summary,'desc'));
-    const recognition = (p.keyMetrics || []).find(metric => metric === 'Shortlisted in the internal hackathon for SIH 2026');
-    if (recognition) copy.append(el('small', recognition, 'recognition'));
+    const copy=el('span');copy.append(el('span',p.title,'title'));
+    if (p.keyMetrics?.includes(shortlistRecognition)) {
+      const badge = el('strong', shortlistRecognition, 'recognition');
+      badge.id = 'recognition-' + p.slug;
+      row.setAttribute('aria-describedby', badge.id);
+      copy.append(badge);
+    }
+    copy.append(el('span',p.summary,'desc'));
     row.append(glyph,copy,el('span','↗','arrow'));list.append(row);
   }
   byId('noProjects').hidden=!!found.length || !projects.length;
