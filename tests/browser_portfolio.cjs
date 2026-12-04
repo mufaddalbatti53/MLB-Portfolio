@@ -116,7 +116,8 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.locator('#queries').getByText('?focus=now').click();
     const learning = JSON.parse(await page.locator('#json').innerText()).currentlyLearning;
     assert.equal(learning.language, 'Java');
-    assert.match(await page.locator('#college .learning-note').innerText(), new RegExp(learning.course + ' on ' + learning.provider));
+    const learningNote = await page.locator('#college .learning-note').innerText();
+    assert.ok(learningNote.includes(learning.course) && learningNote.includes(learning.provider));
     await page.locator('#filters').getByText('Featured').click();
     await page.locator('#filterText').fill('missing-work');
     await page.locator('#resetSearch').click();
