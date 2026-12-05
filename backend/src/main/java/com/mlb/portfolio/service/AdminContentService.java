@@ -14,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AdminContentService {
+    private static final com.fasterxml.jackson.databind.ObjectReader PLAYGROUND_JSON = new com.fasterxml.jackson.databind.ObjectMapper()
+        .reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final ProjectRepository projects;
     private final BlogPostRepository blogs;
     private final ContactMessageRepository messages;
@@ -107,6 +109,46 @@ public class AdminContentService {
     public void deleteMessage(String id){requireMessage(id);messages.deleteById(id);}
     private ContactMessage requireMessage(String id){return messages.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Message not found"));}
     public PortfolioProfile profile(){return profiles.findById("owner").orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Profile not found"));}
+    public record HomepageView(long revision, HomepageContent content) {}
+    public HomepageView homepage() {
+        PortfolioProfile p = profile();
+        return new HomepageView(p.getHomepageRevision(), p.getHomepage());
+    }
+    public HomepageView saveHomepage(long revision, HomepageContent content) {
+        PortfolioProfile p = profile();
+        if (revision != p.getHomepageRevision()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The homepage changed in another session. Refresh before publishing.");
+        }
+        var fields = new java.util.LinkedHashMap<String,String>();
+        content.fields().forEach((key, value) -> {
+            if (key.endsWith("Json")) {
+                try {
+                    var example = PLAYGROUND_JSON.readTree(value);
+                    if (!example.isObject()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a JSON object.");
+                    fields.put(key, example.toString());
+                } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid JSON object.");
+                }
+                return;
+            }
+            String checked = key.endsWith("Url") ? url(value) : clean.plainText(value, 1200, true);
+            if (checked == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a public HTTPS URL.");
+            fields.put(key, checked);
+        });
+        var saved = new HomepageContent(fields, cleanEntries(content.skills()), cleanEntries(content.stack()));
+        p.setHomepage(saved);
+        p.setUpdatedAt(Instant.now());
+        profiles.save(p);
+        return new HomepageView(p.getHomepageRevision(), saved);
+    }
+    private List<HomepageContent.Entry> cleanEntries(List<HomepageContent.Entry> entries) {
+        var checked = entries.stream().map(e -> new HomepageContent.Entry(clean.plainText(e.label(),80,false),
+            clean.plainText(e.description(),600,true))).toList();
+        if (checked.stream().map(HomepageContent.Entry::label).distinct().count() != checked.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a different title for each entry.");
+        }
+        return checked;
+    }
     public java.util.Map<String,Object> profileView(){return profileMap(profile());}
     public java.util.Map<String,Object> updateProfile(AdminProfileRequest body){
         PortfolioProfile p=profile();p.setFullName(clean.plainText(body.fullName(),100,false));

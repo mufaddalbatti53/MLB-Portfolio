@@ -12,6 +12,6 @@ public class ProfileService {
     public ProfileResponse publicProfile(){
         PortfolioProfile p=profiles.findById("owner").orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Profile unavailable"));
         return new ProfileResponse(p.getFullName(),p.getBrand(),p.getTagline(),p.getPublicEmail(),p.getPhone(),
-            p.getLocation(),p.getWebsiteUrl(),p.getGithubUrl(),p.getLinkedinUrl(),p.getInstagramHandle(),p.getEducation());
+            p.getLocation(),p.getWebsiteUrl(),p.getGithubUrl(),p.getLinkedinUrl(),p.getInstagramHandle(),p.getEducation(),p.getHomepage());
     }
 }

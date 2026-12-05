@@ -3,14 +3,7 @@ import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash, shortlistRec
 const byId = id => document.getElementById(id);
 const modes = window.MLBTheme.modes;
 const tabs = ['overview', '?focus=backend', '?focus=now'];
-const technologies = {
-  'Java 21': 'Java 21 and Spring Boot for the API behind this site. MERN for the WGS Payment Tracker. React and FastAPI for CompliScan.',
-  'Spring Boot': 'Spring Boot runs the API behind this portfolio.',
-  'MongoDB': 'MongoDB stores the case studies and private notes for this site.',
-  'React': 'I used React for CompliScan and the WGS Payment Tracker.',
-  'Node.js': 'Node and Express run the API for the WGS Payment Tracker.',
-  'JavaScript': 'I used JavaScript for the forms and validation in WGS Order Processing.'
-};
+import { activePlayground, activeStack } from './homepage-content.js';
 let projects = [];
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -35,7 +28,15 @@ function choices(id, options, onChoose) {
   select(options[0]);
   return select;
 }
-choices('stack', Object.keys(technologies), key => {byId('stackNote').textContent = technologies[key];});
+function renderStack(entries) {
+  const stack = byId('stack');
+  const previous = stack.querySelector('[aria-pressed="true"]')?.textContent;
+  const descriptions = new Map(entries.map(entry => [entry.label,entry.description]));
+  stack.replaceChildren();
+  const choose = choices('stack', [...descriptions.keys()], key => {byId('stackNote').textContent = descriptions.get(key);});
+  if (descriptions.has(previous)) choose(previous);
+}
+renderStack(activeStack);
 byId('flip').addEventListener('click', () => {
   const back = byId('backNote'), showBack = back.hidden;
   back.hidden = !showBack;
@@ -47,34 +48,18 @@ byId('flip').addEventListener('click', () => {
   void picture.offsetWidth;
   picture.classList.add('turn');
 });
-const apiViews = {
-  overview: {
-    name: 'Mufaddal Battiwala', college: 'NSEC Kolkata', semester: 5, graduating: 2028,
-    currentlyLearning: 'Placement 360 in Java on GeeksforGeeks',
-    internship: { company: 'Web Graphics Studio', role: 'Software Developer Intern', from: '2026-01-01', to: '2026-06-30', location: 'Remote' }
-  },
-  '?focus=backend': {
-    runtime: 'Java 21', framework: 'Spring Boot', database: 'MongoDB',
-    portfolio: 'GitHub Pages and Render', paymentTracker: 'MongoDB, Express, React and Node'
-  },
-  '?focus=now': {
-    projects: ['MLB Full-Stack Portfolio & Custom CMS', 'CompliScan Prototype', 'WGS Order Processing', 'Luqmanjee Autocentre'],
-    currentlyLearning: {
-      course: 'Placement 360', provider: 'GeeksforGeeks', language: 'Java', format: 'Self-paced',
-      topics: ['Programming', 'Data structures and algorithms', 'Object-oriented programming', 'Low-level design', 'SQL', 'Core CS subjects', 'Aptitude', 'Interview preparation'],
-      practice: ['Coding problems', 'Company-tagged questions', 'Mock assessments']
-    },
-    graduation: 'Around May or June 2028'
-  }
-};
 let query, output;
 function run(showTime) {
-  output = JSON.stringify(apiViews[query], null, 2);
+  output = JSON.stringify(activePlayground[query], null, 2);
   byId('json').textContent = output;
   byId('runStatus').textContent = showTime ? 'Ran at ' + ist.format(new Date()) : 'Ready';
 }
 const ist = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 choices('queries', tabs, key => {query=key; run(false);});
+document.addEventListener('portfolio-homepage', () => {
+  renderStack(activeStack);
+  run(false);
+});
 byId('run').addEventListener('click', () => run(true));
 byId('copy').addEventListener('click', async () => {
   try {await navigator.clipboard.writeText(output); byId('runStatus').textContent='JSON copied';}

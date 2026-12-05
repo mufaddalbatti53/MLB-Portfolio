@@ -81,5 +81,7 @@ export const putAdminItem = (resource, id, body) => send(`/admin/${resource}/${e
 export const patchAdminItem = (resource, id, body) => send(`/admin/${resource}/${encodeURIComponent(id)}`, { method: 'PATCH', data: body });
 export const deleteAdminItem = (resource, id) => send(`/admin/${resource}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const retryNotification = (id) => send(`/admin/messages/${encodeURIComponent(id)}/retry`, { method: 'POST' });
+export const getHomepage = () => send('/admin/homepage');
+export const saveHomepage = (body) => send('/admin/homepage', { method:'PUT', data:body });
 export const getProfile = () => send('/admin/profile');
 export const saveProfile = (body) => send('/admin/profile', { method: 'PUT', data: body });

@@ -7,12 +7,15 @@ import { initSearch } from './search.js';
 import { initFeedback } from './feedback.js';
 
 
+import { applyHomepage } from './homepage-content.js';
+
 let profileGeneration = 0;
 async function populateProfile() {
   const generation = ++profileGeneration;
   try {
     const owner = await getPublicProfile();
     if (generation !== profileGeneration) return;
+    applyHomepage(owner.homepage);
     const name = document.getElementById('owner-name');
     const tagline = document.getElementById('owner-tagline');
     if (name && owner.fullName) name.textContent = owner.fullName;

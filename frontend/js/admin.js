@@ -1,4 +1,6 @@
 import { initTheme } from './theme.js?v=folio-1';
+import { homepageEditor } from './admin-homepage.js?v=desk-2';
+import { assetPicker } from './asset-picker.js';
 import {
   createAdminItem,
   createExperience,
@@ -35,9 +37,10 @@ function loginStatus(message) {
   byId('login-status').textContent = message;
 }
 
-const tabs = ['dashboard', 'projects', 'experiences', 'blog', 'messages', 'feedback', 'profile'];
+const tabs = ['dashboard', 'homepage', 'projects', 'experiences', 'blog', 'messages', 'feedback', 'profile'];
 const titles = {
   dashboard: 'Overview',
+  homepage: 'Homepage editor',
   projects: 'Projects',
   experiences: 'Work Experience',
   blog: 'Articles',
@@ -172,6 +175,14 @@ async function loadList(type, request) {
     }
 
     const card = pillCard(heading, description, detail);
+    if (type === 'projects' && item.imageUrl && isHttpsUrl(item.imageUrl, true)) {
+      const image = element('img','desk-project-image');
+      image.src = item.imageUrl; image.alt = item.imageAlt || ''; image.loading = 'lazy';
+      card.prepend(image);
+    }
+    if (type === 'messages' && item.createdAt) {
+      card.append(element('small','',new Date(item.createdAt).toLocaleString()));
+    }
     if (type === 'messages' && item.referenceId) {
       card.append(element('small', '', 'Receipt ' + item.referenceId));
     }
@@ -301,7 +312,7 @@ function addCollectionFilters(type, rows) {
       card.hidden = !(matches && text.includes(term));
       if (!card.hidden) visible++;
     }
-    count.textContent = visible + ' of ' + rows.length + ' on this page';
+    count.textContent = visible ? visible + ' of ' + rows.length + ' on this page' : 'No matches. Change the search or filter.';
     collectionPreferences.set(type, {term: search.value, state});
   }
   search.addEventListener('input', apply);
@@ -532,16 +543,37 @@ function showEditor(type, item = null) {
   byId('admin-editor-title').textContent = editorTitle(type, Boolean(item));
   byId('admin-editor-help').textContent = editorHelp(type);
 
+  delete form.dataset.dirty;
   form.replaceChildren();
   form.className = 'admin-editor';
-  for (const [name, kind, required] of specs[type]) {
-    form.append(field(type, name, kind, required, item?.[name]));
+  const groups = type === 'projects'
+    ? [['Case study',['slug','title','summary','description','problemStatement','architectureOverview','architectureFlow','keyMetrics']],
+       ['Technology and links',['technologies','githubUrl','liveUrl']],['Screenshot',['imageUrl','imageAlt']],
+       ['Publication',['sortOrder','published','featured']]]
+    : type === 'experiences'
+      ? [['Role',['role','company','employmentType','workMode','location','startDate','endDate','current']],
+         ['Contributions',['summary','highlights','technologies']],['Publication',['sortOrder','published']]]
+      : [['Article',['slug','title','excerpt','articleUrl','tags']],['Cover and publication',['coverImageUrl','coverImageAlt','published']]];
+  for (const [title,names] of groups) {
+    const fieldset = element('fieldset','desk-editor-group');
+    fieldset.append(element('legend','',title));
+    for (const name of names) {
+      const [,kind,required] = specs[type].find(spec=>spec[0]===name);
+      const label = field(type,name,kind,required,item?.[name] ?? (name==='sortOrder'?10:undefined));
+      fieldset.append(label);
+      if(name==='imageUrl'||name==='coverImageUrl') fieldset.append(assetPicker(label.querySelector('input')));
+    }
+    form.append(fieldset);
   }
 
   const actions = element('div', 'admin-editor-actions');
   const save = element('button', 'button button--primary', 'Save');
   save.type = 'submit';
-  actions.append(save, button('Cancel', () => { panel.hidden = true; }));
+  actions.append(save, button('Cancel', () => {
+    if (form.dataset.dirty && !confirm('Discard unpublished changes?')) return;
+    delete form.dataset.dirty;
+    panel.hidden = true;
+  }));
   form.append(actions);
   panel.hidden = false;
 
@@ -576,6 +608,7 @@ function showEditor(type, item = null) {
         await createAdminItem(type, values);
       }
       publicationChanged();
+      delete form.dataset.dirty;
       panel.hidden = true;
       status('Saved successfully.');
       await switchTab(type, false);
@@ -596,12 +629,16 @@ async function renderDashboard(request) {
   const grid = element('div', 'admin-stats');
   for (const [key, label] of Object.entries({
     totalProjects: 'Total projects',
-    publishedBlogs: 'Published blogs',
+    publishedBlogs: 'Published articles',
     unreadMessages: 'Unread messages',
     activeRateLimitBlocks: 'Active throttle blocks'
   })) {
     const destination = {totalProjects:'projects', publishedBlogs:'blog', unreadMessages:'messages'}[key];
-    const stat = destination ? button('', () => switchTab(destination), 'admin-stat') : element('article', 'admin-stat');
+    const stat = destination ? button('', () => {
+      const filter = key==='unreadMessages' ? 'UNREAD' : key==='publishedBlogs' ? 'Published' : 'All';
+      collectionPreferences.set(destination,{term:'',state:filter});
+      switchTab(destination);
+    }, 'admin-stat') : element('article', 'admin-stat');
     stat.append(element('strong', '', String(overview[key] ?? 0)), element('span', '', label));
     grid.append(stat);
   }
@@ -612,7 +649,33 @@ async function renderDashboard(request) {
       if (activeTab === type && !byId('dashboard-panel').hidden) showEditor(type);
     }, 'button button--secondary'));
   }
-  byId('admin-collection').append(grid, shortcuts);
+  const collection = byId('admin-collection');
+  const cover = element('section','desk-cover');
+  const photo = element('img');
+  photo.src = './assets/mufaddal-by-the-fountain.webp'; photo.alt = '';
+  const coverText = element('div');
+  coverText.append(element('h2','','Your homepage'),element('p','','Introduction, portrait, résumé, skills and learning update.'),
+    button('Edit homepage',()=>switchTab('homepage'),'button button--primary'));
+  cover.append(coverText,photo);
+  collection.append(cover,grid,shortcuts);
+  const library = element('section','desk-library');
+  const header = element('div','desk-section-head');
+  header.append(element('h2','','Project library'),button('Manage projects',()=>switchTab('projects'),'desk-action'));
+  library.append(header); collection.append(library);
+  try {
+    const result = await getAdminList('projects',0);
+    if(request!==tabRequest) return;
+    const previews = element('div','desk-previews');
+    for(const project of (result.content || []).slice(0,4)){
+      const tile = button('',async()=>{await switchTab('projects');if(activeTab==='projects')showEditor('projects',project);},'desk-tile');
+      if(project.imageUrl && isHttpsUrl(project.imageUrl,true)){
+        const image=element('img');image.src=project.imageUrl;image.alt='';tile.append(image);
+      }
+      tile.append(element('strong','',project.title),element('small','',project.published?'Published':'Draft'));
+      previews.append(tile);
+    }
+    library.append(previews.childElementCount ? previews : element('p','','Add your first project to start the library.'));
+  } catch { if(request===tabRequest) library.append(element('p','','Project previews could not be loaded.')); }
 }
 
 async function renderProfile(request) {
@@ -679,6 +742,7 @@ async function renderProfile(request) {
       }
       submit.disabled = true;
       await saveProfile(body);
+      delete form.dataset.dirty;
       publicationChanged();
       status('Profile saved.');
     } catch (error) {
@@ -690,6 +754,10 @@ async function renderProfile(request) {
 
 async function switchTab(next, resetPage = true) {
   if (!tabs.includes(next)) return;
+  const dirty = document.querySelector('#dashboard-panel form[data-dirty="true"]');
+  if (dirty && !confirm('Discard unpublished changes?')) return;
+  if (dirty) delete dirty.dataset.dirty;
+  if(next !== activeTab) status('');
   const request = ++tabRequest;
   byId('admin-updates').hidden = true;
   loadedSignature = '';
@@ -706,6 +774,7 @@ async function switchTab(next, resetPage = true) {
 
   try {
     if (activeTab === 'dashboard') await renderDashboard(request);
+    else if (activeTab === 'homepage') await homepageEditor(()=>request===tabRequest,publicationChanged);
     else if (activeTab === 'profile') await renderProfile(request);
     else await loadList(activeTab, request);
     if (request === tabRequest) byId('admin-sync').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
@@ -726,7 +795,7 @@ async function switchTab(next, resetPage = true) {
 
 async function checkUpdates() {
   if (document.hidden || updateCheckPending || !loadedSignature || byId('dashboard-panel').hidden
-      || !byId('admin-editor-panel').hidden || activeTab === 'profile' || !byId('admin-updates').hidden) return;
+      || !byId('admin-editor-panel').hidden || ['profile','homepage'].includes(activeTab) || !byId('admin-updates').hidden) return;
   const request = tabRequest;
   updateCheckPending = true;
   try {
@@ -741,6 +810,13 @@ async function checkUpdates() {
 }
 
 async function start() {
+  window.addEventListener('beforeunload', event => {
+    if(document.querySelector('#dashboard-panel form[data-dirty="true"]')) {event.preventDefault();event.returnValue='';}
+  });
+  byId('dashboard-panel').addEventListener('input',event=>{
+    const form=event.target.closest('form.admin-editor');
+    if(form) form.dataset.dirty='true';
+  });
   window.setInterval(checkUpdates, 60000);
   document.addEventListener('visibilitychange', checkUpdates);
   byId('admin-updates').addEventListener('click', () => switchTab(activeTab, false));
@@ -769,6 +845,9 @@ async function start() {
   });
 
   byId('admin-logout').addEventListener('click', async () => {
+    const dirty = document.querySelector('#dashboard-panel form[data-dirty="true"]');
+    if(dirty && !confirm('Discard unpublished changes and sign out?')) return;
+    if(dirty) delete dirty.dataset.dirty;
     try {
       await logout();
       setAuthenticated(false);

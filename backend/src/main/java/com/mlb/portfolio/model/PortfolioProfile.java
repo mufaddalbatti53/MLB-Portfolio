@@ -1,5 +1,6 @@
 package com.mlb.portfolio.model;
 
+import com.mlb.portfolio.dto.HomepageContent;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +25,13 @@ public class PortfolioProfile {
     private String linkedinUrl;
     private String instagramHandle;
     private List<Education> education = new ArrayList<>();
+    private HomepageContent homepage;
+    private long homepageRevision;
     private Instant updatedAt;
+
+    public HomepageContent getHomepage() { return homepage == null ? HomepageContent.defaults() : homepage; }
+    public long getHomepageRevision() { return homepageRevision; }
+    public void setHomepage(HomepageContent value) { homepage = value; homepageRevision++; }
 
     public String getId() { return id; }
     public Long getVersion() { return version; }

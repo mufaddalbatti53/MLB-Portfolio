@@ -21,6 +21,7 @@ async function checkLayout(browser, width, reducedMotion) {
     viewport: { width, height: 850 }, reducedMotion,
     permissions: ['clipboard-read', 'clipboard-write']
   });
+  let homepage = {revision:0,content:{fields:{},skills:[],stack:[]}};
   let loggedIn = false;
   let published = true;
   let profile = {fullName:'Mufaddal Battiwala', brand:'MLB.', education:[],
@@ -42,7 +43,12 @@ async function checkLayout(browser, width, reducedMotion) {
       if (endpoint === '/contact' && method === 'POST') messages.push(route.request().postDataJSON());
       if (endpoint === '/feedback' && method === 'POST') feedback.push(route.request().postDataJSON());
       if (endpoint === '/admin/profile' && method === 'PUT') profile = route.request().postDataJSON();
+      if (endpoint === '/admin/homepage' && method === 'PUT') {
+        homepage={revision:homepage.revision+1,content:route.request().postDataJSON().content};
+        profile.homepage=homepage.content;
+      }
       const replies = {
+        '/admin/homepage':homepage,
         '/profile': profile, '/admin/profile': profile, '/projects': published ? [project] : [], '/projects/portfolio': project,
         '/experiences': [], '/blog': [], '/contact': { referenceId: receipt },
         '/auth/me': {}, '/auth/login': { token: 'local-browser-test-session-token' },
@@ -202,6 +208,17 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.getByLabel('Password').fill('local-ui-fixture');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.locator('.admin-stats').waitFor();
+    await page.getByRole('button',{name:'Edit homepage'}).click();
+    const homeForm=page.locator('.desk-homepage');
+    await homeForm.getByLabel('Availability').fill('Available for internships');
+    await homeForm.getByText('Technology stack',{exact:true}).click();
+    await homeForm.getByRole('button',{name:'Add entry'}).last().click();
+    const entry=homeForm.locator('details[open] .desk-entry').last();
+    await entry.getByLabel('Title',{exact:true}).fill('Design');
+    await entry.getByLabel('Description',{exact:true}).fill('Prototyping an interface.');
+    await homeForm.getByRole('button',{name:'Publish homepage'}).click();
+    await homeForm.getByText('Homepage published.').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin fits the viewport');
     await page.locator('[data-tab="projects"]').click();
     await page.getByLabel('Search this page').fill('nonexistent');
     assert.equal(await page.locator('.admin-card:visible').count(),0);
@@ -209,6 +226,9 @@ async function checkLayout(browser, width, reducedMotion) {
     const visitor = await context.newPage();
     await visitor.goto(origin + '/');
     await visitor.locator('.project').waitFor();
+    await visitor.locator('.available').getByText('Available for internships').waitFor();
+    await visitor.getByRole('button',{name:'Design',exact:true}).click();
+    await visitor.locator('#stackNote').getByText('Prototyping an interface.').waitFor();
     await page.bringToFront();
     await page.getByRole('button', {name:'Unpublish',exact:true}).click();
     await visitor.bringToFront();

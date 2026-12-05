@@ -40,6 +40,11 @@ public class AdminController {
     @PatchMapping("/messages/{id}") public AdminMessageResponse messageStatus(@PathVariable String id,@Valid @RequestBody MessagePatch patch){return service.messageStatus(id,patch.inboxStatus());}
     @PostMapping("/messages/{id}/retry") public AdminMessageResponse retry(@PathVariable String id){return service.retry(id);}
     @DeleteMapping("/messages/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deleteMessage(@PathVariable String id){service.deleteMessage(id);}
+    public record HomepageUpdate(@NotNull @Min(0) Long revision, @NotNull @Valid HomepageContent content) {}
+    @GetMapping("/homepage") public AdminContentService.HomepageView homepage() { return service.homepage(); }
+    @PutMapping("/homepage") public AdminContentService.HomepageView saveHomepage(@Valid @RequestBody HomepageUpdate body) {
+        return service.saveHomepage(body.revision(), body.content());
+    }
     @GetMapping("/profile") public Map<String,Object> profile(){return service.profileView();}
     @PutMapping("/profile") public Map<String,Object> updateProfile(@Valid @RequestBody AdminProfileRequest profile){return service.updateProfile(profile);}
 }
