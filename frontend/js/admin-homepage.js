@@ -66,11 +66,11 @@ export async function homepageEditor(isCurrent, onPublished) {
   let revision=snapshot.revision;
   const saved=snapshot.content;
   const form=node('form',null,'admin-editor desk-homepage');
-  const state=node('span','All changes published');
+  const state=node('span','My homepage is up to date');
   state.setAttribute('role','status');
   const save=node('button','Publish homepage','button button--primary');
   save.type='submit'; save.disabled=true;
-  form.addEventListener('input',()=>{form.dataset.dirty='true';save.disabled=false;state.textContent='Unpublished changes';});
+  form.addEventListener('input',()=>{form.dataset.dirty='true';save.disabled=false;state.textContent='I have unpublished changes';});
   for (const section of sections) {
     const panel = group(section.title);
     panel.open = section===sections[0];
@@ -129,14 +129,14 @@ export async function homepageEditor(isCurrent, onPublished) {
     const payload={fields,skills:JSON.stringify(skills)===JSON.stringify(defaults.skills)?[]:skills,
       stack:JSON.stringify(stack)===JSON.stringify(defaults.stack)?[]:stack};
     save.disabled=true;
-    form.inert=true;
+    form.inert=true;save.textContent='Publishing…';
     try{
       const result=await saveHomepage({revision,content:payload});
       revision=result.revision;
       delete form.dataset.dirty;state.textContent='Homepage published.';
       onPublished();
     }catch(e){state.textContent=e.message;save.disabled=false;}
-    finally{form.inert=false;}
+    finally{form.inert=false;save.textContent='Publish homepage';}
   });
   document.getElementById('admin-collection').append(form);
 }

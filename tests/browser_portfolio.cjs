@@ -22,6 +22,14 @@ async function checkLayout(browser, width, reducedMotion) {
     permissions: ['clipboard-read', 'clipboard-write']
   });
   let homepage = {revision:0,content:{fields:{},skills:[],stack:[]}};
+  async function openAdminTab(page,tab) {
+    const menu=page.getByRole('button',{name:'Menu',exact:true});
+    if(await menu.isVisible()) {
+      await menu.click();
+      await page.locator('#workspace-drawer[open]').waitFor();
+    }
+    await page.locator('[data-tab="'+tab+'"]').click();
+  }
   let loggedIn = false;
   let published = true;
   let profile = {fullName:'Mufaddal Battiwala', brand:'MLB.', education:[],
@@ -206,8 +214,16 @@ async function checkLayout(browser, width, reducedMotion) {
     await open('admin.html', '.admin-login');
     await page.getByLabel('Username').fill('portfolio-test');
     await page.getByLabel('Password').fill('local-ui-fixture');
+    await page.getByRole('button',{name:'Show',exact:true}).click();
+    assert.equal(await page.locator('#admin-pass').getAttribute('type'),'text');
+    await page.getByRole('button',{name:'Hide',exact:true}).click();
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.locator('.admin-stats').waitFor();
+    await page.keyboard.press('Control+k');
+    await page.getByLabel('Search workspace').fill('inbox');
+    await page.getByLabel('Search workspace').press('Enter');
+    await page.locator('#admin-section-title').getByText('My inbox',{exact:true}).waitFor();
+    await openAdminTab(page,'dashboard');
     await page.getByRole('button',{name:'Edit homepage'}).click();
     const homeForm=page.locator('.desk-homepage');
     await homeForm.getByLabel('Availability').fill('Available for internships');
@@ -219,7 +235,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await homeForm.getByRole('button',{name:'Publish homepage'}).click();
     await homeForm.getByText('Homepage published.').waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'admin fits the viewport');
-    await page.locator('[data-tab="projects"]').click();
+    await openAdminTab(page,'projects');
     await page.getByLabel('Search this page').fill('nonexistent');
     assert.equal(await page.locator('.admin-card:visible').count(),0);
     await page.getByLabel('Search this page').fill('');
@@ -238,26 +254,34 @@ async function checkLayout(browser, width, reducedMotion) {
     await visitor.bringToFront();
     await visitor.locator('.project').waitFor();
     await page.bringToFront();
-    await page.locator('[data-tab="profile"]').click();
+    await openAdminTab(page,'profile');
     await page.locator('[name="fullName"]').fill('Portfolio Editor');
     await page.locator('[name="publicEmail"]').fill('editor@example.test');
     await page.locator('[name="location"]').fill('Kolkata');
     await page.getByRole('button', {name:'Add education'}).click();
     await page.locator('[data-education="qualification"]').fill('Computer Science');
-    await page.getByRole('button', {name:'Save profile'}).click();
-    await page.getByText('Profile saved.', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Save my profile'}).click();
+    await page.getByText('My profile is saved.', {exact:true}).waitFor();
     await visitor.bringToFront();
     await visitor.locator('#owner-name').getByText('Portfolio Editor').waitFor();
     await visitor.locator('#education-list').getByText('Computer Science').waitFor();
     await visitor.close();
     for (const [tab, text] of [['messages',testSubject || 'Guestbook note'],['feedback','Feedback from test visitor']]) {
-      await page.locator('[data-tab="' + tab + '"]').click();
+      await openAdminTab(page,tab);
       await page.locator('.admin-card').getByText(text, {exact:true}).waitFor();
     }
-    await page.locator('[data-tab="projects"]').click();
+    await openAdminTab(page,'projects');
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.locator('#admin-editor-panel:not([hidden])').waitFor();
     assert.match(await page.locator('#admin-editor-help').innerText(), /public case study/);
+    await page.locator('#admin-editor [name=title]').fill('My unpublished project');
+    await page.getByRole('button',{name:'Back to collection'}).click();
+    const confirmation=page.locator('#workspace-confirm[open]');
+    await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await page.locator('#admin-editor [name=title]').inputValue(),'My unpublished project');
+    await page.getByRole('button',{name:'Back to collection'}).click();
+    await confirmation.getByRole('button',{name:'Discard changes'}).click();
+    await page.getByRole('button',{name:'Add project'}).waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS: six pages, ' + width + 'px, ' + reducedMotion);
   } finally {

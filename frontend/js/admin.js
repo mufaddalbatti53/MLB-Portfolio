@@ -1,6 +1,7 @@
 import { initTheme } from './theme.js?v=folio-1';
 import { homepageEditor } from './admin-homepage.js?v=desk-2';
 import { assetPicker } from './asset-picker.js';
+import { workspaceNavigation, confirmWorkspace } from './workspace-navigation.js';
 import {
   createAdminItem,
   createExperience,
@@ -39,14 +40,14 @@ function loginStatus(message) {
 
 const tabs = ['dashboard', 'homepage', 'projects', 'experiences', 'blog', 'messages', 'feedback', 'profile'];
 const titles = {
-  dashboard: 'Overview',
-  homepage: 'Homepage editor',
-  projects: 'Projects',
-  experiences: 'Work Experience',
-  blog: 'Articles',
-  messages: 'Inbox',
-  feedback: 'Site Feedback',
-  profile: 'Public profile'
+  dashboard: 'My overview',
+  homepage: 'My homepage',
+  projects: 'My projects',
+  experiences: 'My experience',
+  blog: 'My articles',
+  messages: 'My inbox',
+  feedback: 'Site feedback',
+  profile: 'My profile'
 };
 const resourceNames = {
   projects: 'project',
@@ -63,7 +64,9 @@ let loadedSignature = '';
 let updateCheckPending = false;
 let editorSubmitController = null;
 
+const setNavigationSession = workspaceNavigation(next=>switchTab(next));
 function setAuthenticated(value) {
+  setNavigationSession(value);
   byId('login-panel').hidden = value;
   byId('dashboard-panel').hidden = !value;
   if (!value) {
@@ -155,19 +158,26 @@ async function loadList(type, request) {
 
   const items = element('div', 'admin-items');
   const rows = [];
-  if (!cache.length) items.append(pillCard('No items found', 'This collection is empty.'));
+  if (!cache.length) {
+    const empty = {projects:['No projects yet','My case studies will appear here when I add one.'],
+      experiences:['No experience entries yet','I can add my first role above.'],
+      blog:['No articles yet','My drafts and published articles will appear here.'],
+      messages:['My inbox is empty','Notes visitors leave on my portfolio will appear here.'],
+      feedback:['No feedback yet','Visitor ratings and comments will appear here.']};
+    items.append(pillCard(...empty[type]));
+  }
 
   for (const item of cache) {
-    const heading = item.title || item.role || item.subject || `Rating ${item.rating} / 5`;
-    const description = item.summary || item.excerpt || item.message || item.comment || 'No additional details';
+    const heading = item.title || item.role || item.subject || (type === 'feedback' ? `Rating ${item.rating} / 5` : 'Guestbook note');
+    const description = item.summary || item.excerpt || item.message || item.comment || '';
     let detail = '';
 
     if (type === 'projects') {
-      detail = `${item.slug} • Order ${item.sortOrder} • ${item.published ? 'Published' : 'Draft'} • ${item.featured ? 'Featured' : 'Standard'}`;
+      detail = [item.slug,'Order '+item.sortOrder,item.featured?'Featured':''].filter(Boolean).join(' · ');
     } else if (type === 'experiences') {
       detail = `${item.company} • ${item.employmentType} • ${item.startDate} → ${item.current ? 'Present' : item.endDate} • ${item.published ? 'Published' : 'Draft'}`;
     } else if (type === 'blog') {
-      detail = `${item.slug} • ${item.published ? 'Published' : 'Draft'}`;
+      detail = item.slug;
     } else if (type === 'messages') {
       detail = `${item.name} · ${item.email} · ${item.inboxStatus} · Mail ${item.notificationStatus}`;
     } else {
@@ -175,6 +185,11 @@ async function loadList(type, request) {
     }
 
     const card = pillCard(heading, description, detail);
+    if (['projects','blog','experiences'].includes(type)) {
+      const badge=element('span','record-state',item.published?'Published':'Draft');
+      badge.dataset.live=String(Boolean(item.published));
+      card.prepend(badge);
+    }
     if (type === 'projects' && item.imageUrl && isHttpsUrl(item.imageUrl, true)) {
       const image = element('img','desk-project-image');
       image.src = item.imageUrl; image.alt = item.imageAlt || ''; image.loading = 'lazy';
@@ -245,7 +260,7 @@ async function loadList(type, request) {
     }
     actions.append(button('Delete', async () => {
       const name = resourceNames[type] || 'item';
-      if (!confirm(`Delete this ${name}? This cannot be undone.`)) return;
+      if (!await confirmWorkspace('Delete this '+name+'?', heading+' will be permanently removed.', 'Delete')) return;
       try {
         await deleteItem(type, item.id);
         if (['projects','experiences','blog'].includes(type)) publicationChanged();
@@ -256,6 +271,17 @@ async function loadList(type, request) {
       }
     }));
 
+    const primary = actions.firstElementChild;
+    if (primary) primary.classList.add('primary-action');
+    const secondary = Array.from(actions.children).filter(control =>
+      ['Delete','Feature','Unfeature','Move earlier','Move later','Spam'].includes(control.textContent));
+    if (secondary.length) {
+      const more = element('details','desk-more');
+      const list = element('div');
+      more.append(element('summary','','More actions'),list);
+      list.append(...secondary);
+      actions.append(more);
+    }
     card.append(actions);
     rows.push({ card, item, text: [heading, description, detail, item.referenceId, ...(item.technologies || [])].join(' ').toLowerCase() });
     items.append(card);
@@ -416,10 +442,21 @@ const limits = {
 
 function field(type, name, kind, required, value) {
   const label = element('label', kind === 'checkbox' ? 'admin-check' : '');
-  const pretty = name.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
+  const labels = {slug:'Page address',fullName:'My name',brand:'Brand name',tagline:'My headline',
+    publicEmail:'Public email address',phone:'Phone number',location:'Location',websiteUrl:'Website link',
+    githubUrl:'GitHub link',linkedinUrl:'LinkedIn link',instagramHandle:'Instagram username',
+    problemStatement:'Problem I worked on',architectureOverview:'How I built it',architectureFlow:'How it works',
+    keyMetrics:'Outcomes and recognition',technologies:'Technologies',liveUrl:'Live project link',imageUrl:'Screenshot link',
+    imageAlt:'Screenshot description',coverImageUrl:'Cover image link',coverImageAlt:'Cover image description',
+    articleUrl:'Article link',employmentType:'Employment type',workMode:'Working arrangement',sortOrder:'Display order',
+    current:'I currently work here',highlights:'My contributions',published:'Published on my portfolio',featured:'Featured project'};
+  const pretty = labels[name] || name.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase());
   const usesTextarea = kind === 'textarea' || kind === 'lines';
   const control = element(usesTextarea ? 'textarea' : 'input');
   control.name = name;
+  if(kind === 'csv') control.placeholder = 'Separate entries with commas';
+  if(kind === 'url') control.placeholder = 'https://';
+  if(name === 'slug') control.placeholder = 'my-project-name';
 
   if (!usesTextarea) {
     control.type = kind === 'checkbox' ? 'checkbox' : kind === 'csv' ? 'text' : kind;
@@ -444,7 +481,13 @@ function field(type, name, kind, required, value) {
   if (name === 'slug') control.pattern = '[a-z0-9]+(?:-[a-z0-9]+)*';
   if (limits[type]?.[name]) control.maxLength = limits[type][name];
 
-  label.append(element('span', '', pretty), control);
+  const caption=element('span','',pretty);
+  if(required && kind!=='checkbox'){
+    const star=element('span','required-mark',' *');
+    star.setAttribute('aria-hidden','true');
+    caption.append(star);
+  }
+  label.append(caption, control);
   if (name === 'architectureFlow') {
     label.append(element('small', 'admin-field-hint', 'One step per line. Maximum 8 steps, 160 characters each.'));
   } else if (name === 'keyMetrics') {
@@ -514,9 +557,9 @@ function editorTitle(type, editing) {
 }
 
 function editorHelp(type) {
-  if (type === 'projects') return 'Published project details appear in the public case study.';
-  if (type === 'experiences') return 'Published roles appear in the experience section and search results.';
-  return 'Published articles appear in the writing section.';
+  if (type === 'projects') return 'Publishing adds these details to my public case study.';
+  if (type === 'experiences') return 'Published roles appear in my experience section and search results.';
+  return 'Published articles appear in my writing section.';
 }
 
 function formValues(type, form) {
@@ -567,15 +610,22 @@ function showEditor(type, item = null) {
   }
 
   const actions = element('div', 'admin-editor-actions');
-  const save = element('button', 'button button--primary', 'Save');
+  const state=element('span','save-state',item?'Saved record':'New record');
+  state.setAttribute('role','status');
+  form.oninput=()=>{state.textContent='Unsaved changes';};
+  actions.append(state);
+  const save = element('button', 'button button--primary', 'Save changes');
   save.type = 'submit';
-  actions.append(save, button('Cancel', () => {
-    if (form.dataset.dirty && !confirm('Discard unpublished changes?')) return;
+  actions.append(save, button('Cancel', async () => {
+    if (form.dataset.dirty && !await confirmWorkspace('Discard my changes?', 'My last saved version will stay on my portfolio.', 'Discard changes')) return;
     delete form.dataset.dirty;
     panel.hidden = true;
+    byId('admin-collection').hidden=false;
+    byId('admin-section-title').focus();
   }));
   form.append(actions);
   panel.hidden = false;
+  byId('admin-collection').hidden=true;
 
   editorSubmitController?.abort();
   editorSubmitController = new AbortController();
@@ -591,6 +641,7 @@ function showEditor(type, item = null) {
           ? validateBlog(values)
           : '';
     if (validationError) {
+      state.textContent=validationError;
       status(validationError);
       return;
     }
@@ -598,6 +649,7 @@ function showEditor(type, item = null) {
     if (type === 'blog') values.publishedAt = item?.publishedAt || new Date().toISOString();
 
     save.disabled = true;
+    save.textContent = 'Saving…';
     try {
       if (type === 'experiences') {
         if (item) await updateExperience(item.id, values);
@@ -610,16 +662,19 @@ function showEditor(type, item = null) {
       publicationChanged();
       delete form.dataset.dirty;
       panel.hidden = true;
-      status('Saved successfully.');
+      status('Changes saved to my portfolio.');
       await switchTab(type, false);
     } catch (error) {
+      state.textContent=error.message;
       status(error.message);
     } finally {
       save.disabled = false;
+      save.textContent = 'Save changes';
     }
   }, { signal: editorSubmitController.signal });
 
-  panel.scrollIntoView({ block: 'start' });
+  byId('admin-editor-title').focus();
+  window.scrollTo(0,0);
 }
 
 async function renderDashboard(request) {
@@ -631,7 +686,7 @@ async function renderDashboard(request) {
     totalProjects: 'Total projects',
     publishedBlogs: 'Published articles',
     unreadMessages: 'Unread messages',
-    activeRateLimitBlocks: 'Active throttle blocks'
+    activeRateLimitBlocks: 'Active rate limits'
   })) {
     const destination = {totalProjects:'projects', publishedBlogs:'blog', unreadMessages:'messages'}[key];
     const stat = destination ? button('', () => {
@@ -654,14 +709,30 @@ async function renderDashboard(request) {
   const photo = element('img');
   photo.src = './assets/mufaddal-by-the-fountain.webp'; photo.alt = '';
   const coverText = element('div');
-  coverText.append(element('h2','','Your homepage'),element('p','','Introduction, portrait, résumé, skills and learning update.'),
+  coverText.append(element('h2','','My homepage'),element('p','','Introduction, portrait, résumé, skills and learning update.'),
     button('Edit homepage',()=>switchTab('homepage'),'button button--primary'));
-  cover.append(coverText,photo);
-  collection.append(cover,grid,shortcuts);
+  cover.append(photo,coverText);
+  const layout = element('div','desk-overview-grid');
+  const side = element('div','desk-side');
+  const inbox = element('section','desk-inbox');
+  const inboxHeading = element('div','desk-section-head');
+  inboxHeading.append(element('h2','','Guestbook'),button('Open inbox',()=>switchTab('messages'),'desk-action'));
+  inbox.append(inboxHeading);
+  side.append(cover,inbox);
+  collection.append(grid,shortcuts,layout);
   const library = element('section','desk-library');
   const header = element('div','desk-section-head');
-  header.append(element('h2','','Project library'),button('Manage projects',()=>switchTab('projects'),'desk-action'));
-  library.append(header); collection.append(library);
+  header.append(element('h2','','My project library'),button('Manage projects',()=>switchTab('projects'),'desk-action'));
+  library.append(header); layout.append(library,side);
+  getAdminList('messages',0).then(page=>{
+    if(request!==tabRequest)return;
+    for(const message of (page.content||[]).slice(0,3)){
+      const row=element('div','desk-inbox-row');
+      row.append(element('strong','',message.subject||'Guestbook note'),element('small','',message.name||'Visitor'));
+      inbox.append(row);
+    }
+    if(!page.content?.length)inbox.append(element('p','','My inbox is empty.'));
+  }).catch(()=>{if(request===tabRequest)inbox.append(element('p','','Open the inbox to retry loading messages.'));});
   try {
     const result = await getAdminList('projects',0);
     if(request!==tabRequest) return;
@@ -674,7 +745,7 @@ async function renderDashboard(request) {
       tile.append(element('strong','',project.title),element('small','',project.published?'Published':'Draft'));
       previews.append(tile);
     }
-    library.append(previews.childElementCount ? previews : element('p','','Add your first project to start the library.'));
+    library.append(previews.childElementCount ? previews : element('p','','My published projects and drafts will appear here.'));
   } catch { if(request===tabRequest) library.append(element('p','','Project previews could not be loaded.')); }
 }
 
@@ -695,19 +766,20 @@ async function renderProfile(request) {
     'instagramHandle'
   ];
 
-  fields.forEach((key) => form.append(field(
-    'profile',
-    key,
-    key.endsWith('Url') ? 'url' : key === 'publicEmail' ? 'email' : 'text',
-    key === 'fullName' || key === 'publicEmail' || key === 'location',
-    profile[key]
-  )));
+  for (const [legend,keys] of [['Identity',fields.slice(0,3)],['Contact and links',fields.slice(3)]]) {
+    const group=element('fieldset','profile-group');
+    group.append(element('legend','',legend));
+    for (const key of keys) group.append(field('profile',key,
+      key.endsWith('Url') ? 'url' : key==='publicEmail' ? 'email' : 'text',
+      ['fullName','publicEmail','location'].includes(key),profile[key]));
+    form.append(group);
+  }
 
   const education = element('fieldset', 'admin-education');
   education.append(element('legend', '', 'Education'));
   const entries = element('div');
   const keys = ['qualification','institution','location','score'];
-  const add = button('Add education', () => addRow({}), 'button button--secondary');
+  const add = button('Add education', () => {addRow({});form.dispatchEvent(new Event('input',{bubbles:true}));}, 'button button--secondary');
   function addRow(entry) {
     const row = element('div', 'education-row');
     for (const key of keys) {
@@ -718,7 +790,7 @@ async function renderProfile(request) {
       label.append(input);
       row.append(label);
     }
-    row.append(button('Remove entry', () => { row.remove(); add.disabled = false; }, 'button button--secondary'));
+    row.append(button('Remove entry', () => { row.remove(); add.disabled = false;form.dispatchEvent(new Event('input',{bubbles:true})); }, 'button button--secondary'));
     entries.append(row);
     add.disabled = entries.children.length >= 12;
   }
@@ -726,9 +798,13 @@ async function renderProfile(request) {
   education.append(entries, add);
   form.append(education);
 
-  const submit = element('button', 'button button--primary', 'Save profile');
+  const submit = element('button', 'button button--primary', 'Save my profile');
   submit.type = 'submit';
-  form.append(submit);
+  const actions=element('div','admin-editor-actions');
+  const state=element('span','save-state','My saved profile');
+  state.setAttribute('role','status');
+  form.oninput=()=>{state.textContent='Unsaved changes';};
+  actions.append(state,submit);form.append(actions);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const body = {};
@@ -741,13 +817,16 @@ async function renderProfile(request) {
         if (!isHttpsUrl(body[key])) throw new Error(`${key} must use HTTPS`);
       }
       submit.disabled = true;
+      submit.textContent='Saving…';
       await saveProfile(body);
       delete form.dataset.dirty;
       publicationChanged();
-      status('Profile saved.');
+      state.textContent='Saved';
+      status('My profile is saved.');
     } catch (error) {
+      state.textContent=error.message;
       status(error.message);
-    } finally { submit.disabled = false; }
+    } finally { submit.disabled = false; submit.textContent='Save my profile'; }
   });
   byId('admin-collection').append(form);
 }
@@ -755,13 +834,16 @@ async function renderProfile(request) {
 async function switchTab(next, resetPage = true) {
   if (!tabs.includes(next)) return;
   const dirty = document.querySelector('#dashboard-panel form[data-dirty="true"]');
-  if (dirty && !confirm('Discard unpublished changes?')) return;
+  if (dirty && !await confirmWorkspace('Discard my changes?', 'Leaving this section will discard my unsaved edits.', 'Discard changes')) return;
   if (dirty) delete dirty.dataset.dirty;
   if(next !== activeTab) status('');
   const request = ++tabRequest;
   byId('admin-updates').hidden = true;
   loadedSignature = '';
   activeTab = next;
+  history.replaceState(null,'','#'+next);
+  if (resetPage) window.scrollTo(0,0);
+  byId('admin-collection').hidden=false;
   if (resetPage) currentPage = 0;
 
   document.querySelectorAll('[data-tab]').forEach((control) => {
@@ -783,7 +865,7 @@ async function switchTab(next, resetPage = true) {
     byId('admin-sync').textContent = 'Refresh failed';
     if (error.status === 401 || error.status === 403) {
       setAuthenticated(false);
-      loginStatus('Your admin session expired. Please sign in again.');
+      loginStatus('Session expired. Sign in again.');
       return;
     }
     status(error.message);
@@ -804,7 +886,7 @@ async function checkUpdates() {
   } catch (error) {
     if (request === tabRequest && (error.status === 401 || error.status === 403)) {
       setAuthenticated(false);
-      loginStatus('Your session expired. Sign in to continue.');
+      loginStatus('Session expired. Sign in again.');
     }
   } finally { updateCheckPending = false; }
 }
@@ -834,7 +916,8 @@ async function start() {
       form.reset();
       setAuthenticated(true);
       loginStatus('');
-      await switchTab('dashboard');
+      const section = location.hash.slice(1);
+      await switchTab(tabs.includes(section) ? section : 'dashboard');
     } catch (error) {
       loginStatus(error.status === 429
         ? 'Too many attempts. Try again later.'
@@ -844,9 +927,10 @@ async function start() {
     }
   });
 
+  byId('back-to-list').addEventListener('click',()=>switchTab(activeTab,false));
   byId('admin-logout').addEventListener('click', async () => {
     const dirty = document.querySelector('#dashboard-panel form[data-dirty="true"]');
-    if(dirty && !confirm('Discard unpublished changes and sign out?')) return;
+    if(dirty && !await confirmWorkspace('Sign out without saving?', 'My unsaved edits will be discarded.', 'Sign out')) return;
     if(dirty) delete dirty.dataset.dirty;
     try {
       await logout();
@@ -859,14 +943,12 @@ async function start() {
   });
 
   byId('admin-refresh').addEventListener('click', () => switchTab(activeTab, false));
-  document.querySelectorAll('[data-tab]').forEach((control) => {
-    control.addEventListener('click', () => switchTab(control.dataset.tab));
-  });
 
   try {
     await currentUser();
     setAuthenticated(true);
-    await switchTab('dashboard');
+    const requested=location.hash.slice(1);
+    await switchTab(tabs.includes(requested)?requested:'dashboard');
   } catch {
     setAuthenticated(false);
   }

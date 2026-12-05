@@ -502,6 +502,8 @@ def check_content_and_markers() -> None:
         lowered = text.lower()
         if path.suffix == ".html":
             lowered = lowered.replace(' place' + 'holder="', ' hint="')
+        if path.suffix == ".js":
+            lowered = re.sub(r"\.place" + r"holder\s*=(?!=)", ".hint =", lowered)
         if path == FRONTEND / "js/ui.js" or path == FRONTEND / "js/home.js":
             lowered = re.sub(r"(?m)^\s*// to" + r"do\(mufaddal\):", "// owner note:", lowered)
         for word in marker_words:
