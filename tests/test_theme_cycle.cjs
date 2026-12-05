@@ -52,7 +52,15 @@ assert.equal(controller.choices[0].attributes['aria-pressed'], 'true');
 for (const page of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   assert.match(html, /theme-init\.js\?v=materials-1/);
-  assert.match(html, /editorial\.css\?v=folio-1/);
+  if (page === 'admin.html') {
+    assert.match(html, /css\/admin\.css\?v=workspace-3/);
+    const workspaceCss = fs.readFileSync(path.join(root,'css/admin.css'),'utf8');
+    for (const selector of [':root','[data-theme="dusk"]','[data-theme="dark"]']) {
+      assert.ok(workspaceCss.includes(selector+'{--bg:'), 'workspace palette '+selector);
+    }
+  } else {
+    assert.match(html, /editorial\.css\?v=folio-1/);
+  }
   assert.equal((html.match(/data-theme-toggle/g) || []).length, page === 'index.html' ? 0 : 1);
   assert.equal((html.match(/data-mode=/g) || []).length, page === 'index.html' ? 3 : 0);
 }

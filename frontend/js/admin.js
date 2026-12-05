@@ -1,5 +1,5 @@
 import { initTheme } from './theme.js?v=folio-1';
-import { homepageEditor } from './admin-homepage.js?v=desk-2';
+import { homepageEditor } from './admin-homepage.js?v=workspace-3';
 import { assetPicker } from './asset-picker.js';
 import { workspaceNavigation, confirmWorkspace } from './workspace-navigation.js';
 import {
