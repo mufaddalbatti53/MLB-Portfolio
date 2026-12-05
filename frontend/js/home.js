@@ -127,10 +127,19 @@ byId('filterText').addEventListener('input',renderProjects);
 byId('resetSearch').addEventListener('click',()=>{byId('filterText').value='';filter('All');byId('filterText').focus();});
 const navLinks = Array.from(document.querySelectorAll('nav[aria-label="Portfolio"] a'));
 const sections = navLinks.map(link => ({link, section: document.querySelector(link.hash)}));
+const header = document.querySelector('body > header');
+function measureHeader() {
+  document.documentElement.style.setProperty('--portfolio-header-height', header.offsetHeight + 'px');
+  scheduleMark();
+}
 let frame = 0;
 function markSection() {
   frame = 0;
-  const current = sections.filter(({section}) => section.getBoundingClientRect().top <= innerHeight * 0.3).at(-1) || sections[0];
+  const threshold = Math.max(header.offsetHeight + 14, innerHeight * 0.3);
+  const reached = sections.filter(({section}) => section.getBoundingClientRect().top <= threshold);
+  const last = reached.at(-1) || sections[0];
+  const sameRow = reached.filter(({section}) => Math.abs(section.getBoundingClientRect().top - last.section.getBoundingClientRect().top) < 2);
+  const current = sameRow.find(({link}) => link.hash === location.hash) || sameRow[0] || last;
   sections.forEach(({link}) => {
     if (link === current.link) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -140,7 +149,10 @@ function scheduleMark() {
   if (!frame) frame = requestAnimationFrame(markSection);
 }
 window.addEventListener('scroll', scheduleMark, {passive:true});
+window.addEventListener('hashchange', scheduleMark);
 window.addEventListener('resize', scheduleMark);
+new ResizeObserver(measureHeader).observe(header);
+measureHeader();
 new ResizeObserver(scheduleMark).observe(document.querySelector('main'));
 markSection();
 const commands=()=>[

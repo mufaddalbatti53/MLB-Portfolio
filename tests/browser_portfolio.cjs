@@ -102,6 +102,17 @@ async function checkLayout(browser, width, reducedMotion) {
     const navigation = page.locator('nav[aria-label="Portfolio"] a');
     const names = ['About','Internship','Projects','Skills','College','Say hi'];
     assert.deepEqual(await navigation.allTextContents(), names);
+    for (const y of [1100,600]) {
+      await page.evaluate(top => window.scrollTo({top,behavior:'instant'}),y);
+      assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('body > header').getBoundingClientRect().top)<1 && scrollY>0));
+    }
+    for (const [name,id] of [['Internship','experience'],['Skills','expertise']]) {
+      await navigation.getByText(name,{exact:true}).click();
+      await page.waitForFunction(id=>{
+        const gap=document.getElementById(id).getBoundingClientRect().top-document.querySelector('body > header').getBoundingClientRect().bottom;
+        return gap>=0 && gap<=14 && document.querySelector('nav a[aria-current="location"]')?.hash==='#'+id;
+      },id);
+    }
     await page.locator('.skip').focus();
     await page.keyboard.press('Enter');
     assert.equal(new URL(page.url()).hash, '#about');
