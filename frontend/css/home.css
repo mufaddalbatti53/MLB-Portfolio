@@ -60,7 +60,8 @@ footer.wrap {flex-wrap:wrap}
 .social {flex-wrap:wrap}
 .internship {padding-block:clamp(44px,6vw,82px);border-top:1px solid var(--line)}
 .bar nav {position:relative;flex-wrap:wrap}
-.bar nav a:hover {color:var(--action);text-decoration:none}
+.bar nav a {color:var(--ink);text-decoration:none}
+.bar nav a[aria-current="location"] {color:var(--action)}
 .bar nav::after {
   content:'';position:absolute;left:0;top:0;pointer-events:none;
   width:var(--underline-width,0px);height:2px;border-radius:2px;background:var(--action);
@@ -92,7 +93,7 @@ html:has(.polaroid):is([data-theme="dusk"],[data-theme="dark"]) {--accent:#E8BDD
 .bar .connect {font-size:.78rem;white-space:nowrap}
 .stackNote {border-inline-start-color:var(--action)}
 .pills button:not([aria-pressed=true]) {background:transparent;border-color:transparent;border-radius:4px}
-.pills button:hover,.bar nav a:hover,.connect:hover,.primary:hover,.secondary:hover,.feedbackBtn:hover {text-decoration:underline;text-underline-offset:.24em}
+.pills button:hover,.connect:hover,.primary:hover,.secondary:hover,.feedbackBtn:hover {text-decoration:underline;text-underline-offset:.24em}
 .bench .inspector {width:calc(100% - 12px);align-self:flex-start}
 .internship {padding-block:clamp(44px,5vw,70px) clamp(52px,7vw,98px)}
 .internship .experience-card {max-width:none;border-inline-start:2px solid var(--line);padding-inline-start:clamp(16px,3vw,38px);position:relative}

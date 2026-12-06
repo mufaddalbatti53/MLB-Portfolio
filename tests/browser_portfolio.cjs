@@ -102,6 +102,21 @@ async function checkLayout(browser, width, reducedMotion) {
     const navigation = page.locator('nav[aria-label="Portfolio"] a');
     const names = ['About','Internship','Projects','Skills','College','Say hi'];
     assert.deepEqual(await navigation.allTextContents(), names);
+    const internshipLink = navigation.getByText('Internship',{exact:true});
+    await internshipLink.click();
+    await page.waitForFunction(()=>document.querySelector('nav [aria-current="location"]')?.hash==='#experience');
+    await page.locator('#expertise').evaluate(section=>section.scrollIntoView({behavior:'instant'}));
+    await page.waitForFunction(()=>document.querySelector('nav [aria-current="location"]')?.hash==='#expertise');
+    assert.ok(await internshipLink.evaluate(link=>link.matches(':hover')), 'pointer remains on the clicked link');
+    assert.ok(await navigation.evaluateAll(links=>{
+      const nav=links[0].closest('nav');
+      const ink=getComputedStyle(nav).color;
+      const marker=getComputedStyle(nav,'::after').backgroundColor;
+      return ink!==marker && links.every(link=>{
+        const style=getComputedStyle(link);
+        return style.textDecorationLine==='none' && style.color===(link.hasAttribute('aria-current')?marker:ink);
+      });
+    }), 'only the current section is accented and the moving marker is the only underline');
     const anchors = await navigation.evaluateAll(links => links.map(link => link.hash));
     for (const anchor of [...anchors, ...anchors.slice(0,-1).reverse()]) {
       await page.locator(anchor).evaluate(section => section.scrollIntoView({behavior:'instant', block:'start'}));
