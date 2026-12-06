@@ -102,6 +102,21 @@ async function checkLayout(browser, width, reducedMotion) {
     const navigation = page.locator('nav[aria-label="Portfolio"] a');
     const names = ['About','Internship','Projects','Skills','College','Say hi'];
     assert.deepEqual(await navigation.allTextContents(), names);
+    const anchors = await navigation.evaluateAll(links => links.map(link => link.hash));
+    for (const anchor of [...anchors, ...anchors.slice(0,-1).reverse()]) {
+      await page.locator(anchor).evaluate(section => section.scrollIntoView({behavior:'instant', block:'start'}));
+      await page.waitForFunction(hash => {
+        const nav = document.querySelector('nav[aria-label="Portfolio"]');
+        const active = nav.querySelector('[aria-current="location"]');
+        if (active?.hash !== hash) return false;
+        const marker = getComputedStyle(nav,'::after');
+        const offset = new DOMMatrixReadOnly(marker.transform);
+        const box = active.getBoundingClientRect(), parent = nav.getBoundingClientRect();
+        return Math.abs(parent.left + offset.m41 - box.left) < 1 &&
+          Math.abs(parent.top + offset.m42 - box.bottom) < 1 &&
+          Math.abs(parseFloat(marker.width) - box.width) < 1;
+      },anchor);
+    }
     for (const y of [1100,600]) {
       await page.evaluate(top => window.scrollTo({top,behavior:'instant'}),y);
       assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('body > header').getBoundingClientRect().top)<1 && scrollY>0));
