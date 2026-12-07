@@ -1,0 +1,51 @@
+:root[data-theme="dark"]:has(.polaroid) {
+  color-scheme:dark;
+  --bg:#1D3A2E; --surface:#254636; --text:#F1EEE2; --muted:#B9C4B5;
+  --border:#3F6350; --accent:#F2D675; --secondary:#F2A9B8; --note:#F2A9B8;
+  --chalk-radius:14px 10px 16px 9px;
+}
+[data-theme="dark"] body {
+  background-image:radial-gradient(ellipse 1.5px 1.2px at 3.5px 6.5px,rgb(241 238 226 / 8%) 56%,transparent),
+    radial-gradient(ellipse 1.2px 1.6px at 17.5px 21.5px,rgb(241 238 226 / 7%) 50%,transparent);
+  background-size:29px 31px;
+}
+.margin-note,.internship-reflection {
+  display:grid;font-family:Caveat,"Segoe Print",cursive;
+}
+.internship-reflection {max-width:34rem}
+[data-note-text] > span,[data-note-text]::after {grid-area:1 / 1}
+[data-note-text]::after {
+  content:attr(data-note-text) / "";visibility:hidden;pointer-events:none;
+  font-family:"Patrick Hand",Caveat,"Segoe Print",cursive;font-weight:400;
+}
+[data-theme="dark"] [data-note-text] > span {opacity:0}
+[data-theme="dark"] [data-note-text]::after {visibility:visible}
+[data-theme="dark"] main section h2 {
+  text-decoration:underline wavy var(--accent) 1.5px;text-underline-offset:.15em;
+}
+[data-theme="dark"] .inspector::before,[data-theme="dark"] .learning-note::before {
+  border:1.5px dashed var(--border);border-radius:var(--chalk-radius);
+}
+[data-theme="dark"] :is(.polaroid,.inspector,.stackNote,.learning-note) {
+  position:relative;border-color:transparent;border-radius:var(--chalk-radius);
+}
+[data-theme="dark"] .polaroid::after,[data-theme="dark"] .stackNote::after {
+  content:"";position:absolute;inset:-1px;pointer-events:none;
+  border:1.5px dashed var(--border);border-radius:inherit;
+}
+[data-theme="dark"] :is(.contact-form,.project-preview,.guestbook,dialog,.internship-product img) {
+  outline:1.5px dashed var(--border);outline-offset:-1.5px;
+  border-color:transparent;border-radius:var(--chalk-radius);
+}
+[data-theme="dark"] .project-preview img {border-color:transparent;border-radius:inherit}
+[data-theme="dark"] .project-preview {outline-offset:0}
+[data-theme="dark"] .experience-card {border-inline-start-color:transparent}
+[data-theme="dark"] .experience-card::before {
+  content:"";position:absolute;inset:0 auto 0 -2px;border-inline-start:1.5px dashed var(--muted);
+}
+[data-theme="dark"] .learning-note p {color:var(--note)}
+[data-theme="dark"] .connect {background:transparent;color:var(--accent);border:1.5px dashed var(--accent);border-radius:var(--chalk-radius)}
+
+[data-theme="dark"] :is(.secondary,.feedbackBtn,.searchBtn,.themes,.queries button,.runBar button,.filters button,input:not([type=checkbox],[type=radio]),textarea,select) {
+  border-style:dashed;border-radius:var(--chalk-radius);
+}

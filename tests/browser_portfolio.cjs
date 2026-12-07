@@ -99,6 +99,22 @@ async function checkLayout(browser, width, reducedMotion) {
       assert.equal(await page.locator('html').getAttribute('data-theme'), mode);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     }
+    await page.evaluate(() => document.fonts.ready);
+    const inkShifts = await page.evaluate(async () => {
+      const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await paint();
+      const scores = [];
+      const observer = new PerformanceObserver(list => scores.push(...list.getEntries().map(entry => entry.value)));
+      observer.observe({type:'layout-shift'});
+      for (const mode of ['dusk','dark','paper']) {
+        window.MLBTheme.apply(mode);
+        await paint();
+      }
+      scores.push(...observer.takeRecords().map(entry => entry.value));
+      observer.disconnect();
+      return scores;
+    });
+    assert.deepEqual(inkShifts,[],'theme switch moved the handwritten note');
     const navigation = page.locator('nav[aria-label="Portfolio"] a');
     const names = ['About','Internship','Projects','Skills','College','Say hi'];
     assert.deepEqual(await navigation.allTextContents(), names);
