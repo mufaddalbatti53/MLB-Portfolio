@@ -1,0 +1,30 @@
+:root[data-theme="paper"]:has(.polaroid) {
+  color-scheme:light;
+  --bg:#FAF6EC; --surface:#FFFDF7; --text:#1F1B16; --muted:#5E564B;
+  --border:#D9CFBB; --accent:#95617E; --mark:#F7E38A; --note:var(--accent);
+}
+[data-theme="paper"] body {
+  background-image:radial-gradient(circle, rgb(31 27 22 / 6%) .8px, transparent 1px);
+  background-size:16px 16px;
+}
+[data-theme="paper"] .summary mark {
+  background:linear-gradient(transparent 52%,var(--mark) 52%,var(--mark) 94%,transparent 94%);
+}
+[data-theme="paper"] .inspector::before {
+  transform:rotate(-.5deg);
+  background:repeating-linear-gradient(transparent 0 17px,rgb(94 86 75 / 10%) 17px 18px),var(--surface);
+}
+[data-theme="paper"] .inspectorTop,[data-theme="paper"] .runBar {background:transparent}
+[data-theme="paper"] .learning-note::before {
+  transform:rotate(.5deg);background:color-mix(in srgb,var(--mark) 38%,var(--surface));
+  box-shadow:1px 3px 5px rgb(31 27 22 / 9%);
+}
+[data-theme="paper"] .project-preview img {
+  border:1px solid var(--border);box-shadow:1px 3px 7px rgb(31 27 22 / 12%);
+}
+[data-theme="paper"] .experience-card {border-inline-start-color:var(--muted)}
+[data-theme="paper"] .experience-card__marker {background:var(--text)}
+[data-theme="paper"] :is(.email,.social a,.check-row a,footer a,.cookie-banner a,.internship-product strong,#feed-status a) {
+  color:var(--accent);text-underline-offset:3px;
+}
+[data-theme="paper"] .connect {background:var(--text);color:var(--surface)}
