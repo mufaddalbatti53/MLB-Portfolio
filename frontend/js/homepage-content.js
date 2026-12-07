@@ -92,6 +92,21 @@ export function applyHomepage(content) {
       }
       if (attribute) {
         if (node.getAttribute(attribute) !== value) node.setAttribute(attribute,value);
+      } else if (key === 'photoNote') {
+        node.dataset.noteText = value;
+        const note = document.createElement('span');
+        note.textContent = value;
+        node.replaceChildren(note);
+      } else if (key === 'intro') {
+        const phrases = ['three of them', 'real clients'];
+        const used = new Set();
+        node.replaceChildren(...value.split(/(three of them|real clients)/g).map(part => {
+          if (!phrases.includes(part) || used.has(part)) return part;
+          used.add(part);
+          const mark = document.createElement('mark');
+          mark.textContent = part;
+          return mark;
+        }));
       } else node.textContent = value;
     }
   }

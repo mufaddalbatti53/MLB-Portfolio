@@ -49,9 +49,30 @@ byId('flip').addEventListener('click', () => {
   picture.classList.add('turn');
 });
 let query, output;
+function paintJson(output) {
+  const fragment = document.createDocumentFragment();
+  output.split('\n').forEach((line, index) => {
+    if (index) fragment.append('\n');
+    const row = el('span', undefined, 'json-line');
+    const number = el('span', undefined, 'json-number');
+    number.dataset.line = String(index + 1);
+    number.setAttribute('aria-hidden', 'true');
+    row.append(number);
+    let offset = 0;
+    for (const token of line.matchAll(/"(?:\\.|[^"\\])*"/g)) {
+      row.append(line.slice(offset, token.index));
+      offset = token.index + token[0].length;
+      const key = line.slice(offset).trimStart().startsWith(':');
+      row.append(el('span', token[0], key ? 'json-key' : 'json-string'));
+    }
+    row.append(line.slice(offset));
+    fragment.append(row);
+  });
+  byId('json').replaceChildren(fragment);
+}
 function run(showTime) {
   output = JSON.stringify(activePlayground[query], null, 2);
-  byId('json').textContent = output;
+  paintJson(output);
   byId('runStatus').textContent = showTime ? 'Ran at ' + ist.format(new Date()) : 'Ready';
 }
 const ist = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -85,7 +106,12 @@ function renderProjects() {
       copy.append(badge);
     }
     copy.append(el('span',p.summary,'desc'));
-    if (image) row.append(image);
+    if (image) {
+      const frame = el('span', undefined, 'project-preview');
+      frame.append(image);
+      row.append(frame);
+    }
+    copy.className = 'project-copy';
     row.append(copy);list.append(row);
   }
   byId('noProjects').hidden=!!found.length || !projects.length;
@@ -100,12 +126,34 @@ async function refreshProjects() {
     const records = await getProjects(24);
     if (request !== projectRequest) return;
     projects = records;
-    const options = ['All', ...(projects.some(project => project.featured) ? ['Featured'] : []),
-      ...new Set(projects.flatMap(project => project.technologies || []))];
-    const previous = category;
-    byId('filters').replaceChildren();
-    filter = choices('filters', options, value => { category = value; renderProjects(); });
-    if (options.includes(previous)) filter(previous);
+    const search = byId('filterText');
+    search.closest('label').hidden = records.length < 8;
+    if (records.length < 8) search.value = '';
+    const container = byId('filters');
+    const expanded = container.querySelector('details')?.open;
+    const technologies = [...new Set(records.flatMap(project => project.technologies || []))]
+      .filter(name => name !== 'All' && name !== 'Featured');
+    container.replaceChildren();
+    const addFilter = (parent, name) => parent.append(button(name, () => filter(name)));
+    addFilter(container, 'All');
+    addFilter(container, 'Featured');
+    if (technologies.length) {
+      const disclosure = el('details');
+      disclosure.open = Boolean(expanded || technologies.includes(category));
+      disclosure.append(el('summary', 'Filter by tech'));
+      const options = el('div', undefined, 'tech-options');
+      technologies.forEach(name => addFilter(options, name));
+      disclosure.append(options);
+      container.append(disclosure);
+    }
+    filter = value => {
+      category = value;
+      container.querySelectorAll('button').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.textContent === value));
+      });
+      renderProjects();
+    };
+    filter(['All','Featured',...technologies].includes(category) ? category : 'All');
     status.textContent = records.length ? '' : 'My project shelf is empty for now. Check back soon.';
     results();
     if (location.hash.startsWith('#project-')) openCaseStudyFromHash();
@@ -124,7 +172,7 @@ async function refreshProjects() {
 byId('retry-projects').addEventListener('click', refreshProjects);
 bindCaseStudyDialog();
 byId('filterText').addEventListener('input',renderProjects);
-byId('resetSearch').addEventListener('click',()=>{byId('filterText').value='';filter('All');byId('filterText').focus();});
+byId('resetSearch').addEventListener('click',()=>{byId('filterText').value='';filter('All');(byId('filterText').closest('label').hidden ? byId('filters').querySelector('button') : byId('filterText')).focus();});
 const navigation = document.querySelector('nav[aria-label="Portfolio"]');
 const navLinks = Array.from(navigation.querySelectorAll('a'));
 const sections = navLinks.map(link => ({link, section: document.querySelector(link.hash)}));

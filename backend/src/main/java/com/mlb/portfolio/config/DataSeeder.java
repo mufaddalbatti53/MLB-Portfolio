@@ -151,6 +151,14 @@ public final class DataSeeder implements ApplicationRunner {
                 .set("updatedAt", now), Experience.class);
             states.save(new BootstrapState("internship_hosting_v10", now));
         }
+        if (!states.existsById("internship_hosting_v11")) {
+            String intro = "I started with AppSheet in my first month, then moved to writing code. ";
+            Query internship = Query.query(Criteria.where("company").is("Web Graphics Studio")
+                .and("highlights").is(intro + "I used Hostinger and Render for hosting."));
+            mongo.updateFirst(internship, new Update().set("highlights.$", intro + "I used Hostinger, Render and Vercel for hosting.")
+                .set("updatedAt", now), Experience.class);
+            states.save(new BootstrapState("internship_hosting_v11", now));
+        }
     }
 
 

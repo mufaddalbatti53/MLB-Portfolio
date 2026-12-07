@@ -18,7 +18,11 @@
       button.setAttribute('aria-pressed', String(button.dataset.mode === current.id));
     });
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = current.color;
+    if (themeColor) {
+      const pageColor = themeColor.dataset?.portfolioPalette !== undefined
+        ? getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() : '';
+      themeColor.content = pageColor || current.color;
+    }
 
     document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
       button.dataset.themeCurrent = current.id;
@@ -46,9 +50,11 @@
   if (!preference) {
     try { preference = JSON.parse(localStorage.getItem('mlb-studio-theme')); } catch { }
   }
-  apply(preference);
+  const systemMode = () => matchMedia('(prefers-color-scheme: dark)').matches ? 'dusk' : 'paper';
+  const preferredMode = value => MODES.some(mode => mode.id === value) ? value : systemMode();
+  apply(preferredMode(preference));
   window.addEventListener('storage', event => {
-    if (event.key === 'mlb-theme') apply(event.newValue);
+    if (event.key === 'mlb-theme' || event.key === null) apply(preferredMode(event.newValue));
   });
 
   document.addEventListener('click', (event) => {

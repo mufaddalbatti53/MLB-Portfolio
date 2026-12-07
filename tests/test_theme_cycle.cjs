@@ -21,12 +21,13 @@ function createController(prefersLight) {
   const document = { documentElement: element, querySelector() { return meta; },
     querySelectorAll(selector) { return selector === '[data-theme-toggle]' ? [toggle] : choices; },
     addEventListener(event, callback) { callbacks[event] = callback; } };
-  vm.runInNewContext(source, { document, window: { addEventListener() {} }, matchMedia: () => ({ matches: prefersLight }),
+  vm.runInNewContext(source, { document, window: { addEventListener() {} }, matchMedia: () => ({ matches: !prefersLight }),
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) } });
   callbacks.DOMContentLoaded();
   return { element, meta, toggle, choices, click: target => callbacks.click({ target }) };
 }
 const colors = { paper: '#FAF8F5', dusk: '#30232E', dark: '#132321' };
+assert.equal(createController(false).element.dataset.theme, 'dusk');
 let controller = createController(true);
 for (const mode of ['paper', 'dusk', 'dark', 'paper', 'dusk', 'dark', 'paper']) {
   assert.equal(controller.element.dataset.theme, mode);
@@ -51,7 +52,7 @@ assert.equal(controller.element.dataset.theme, 'paper');
 assert.equal(controller.choices[0].attributes['aria-pressed'], 'true');
 for (const page of fs.readdirSync(root).filter(name => name.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
-  assert.match(html, /theme-init\.js\?v=materials-1/);
+  assert.match(html, /theme-init\.js\?v=materials-[12]/);
   if (page === 'admin.html') {
     assert.match(html, /css\/admin\.css\?v=workspace-3/);
     const workspaceCss = fs.readFileSync(path.join(root,'css/admin.css'),'utf8');

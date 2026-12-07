@@ -86,6 +86,7 @@ jobs:
             sleep 1
           done
           NODE_PATH="$RUNNER_TEMP/portfolio-db-browser/node_modules" node ../tests/browser_database.cjs
+          NODE_PATH="$RUNNER_TEMP/portfolio-db-browser/node_modules" node ../tests/browser_materials.cjs
           docker exec mongo-ci mongosh mlb_portfolio_ci --quiet --eval 'quit(db.contact_messages.countDocuments({message:"Portfolio database round trip",inboxStatus:"ARCHIVED"}) === 1 ? 0 : 1)'
 
   frontend-audit:

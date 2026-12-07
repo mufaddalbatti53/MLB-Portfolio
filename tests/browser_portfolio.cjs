@@ -174,8 +174,9 @@ async function checkLayout(browser, width, reducedMotion) {
     const learningNote = await page.locator('#college .learning-note').innerText();
     assert.ok(learningNote.includes(learning.course) && learningNote.includes(learning.provider));
     await page.locator('#filters').getByText('Featured').click();
-    await page.locator('#filterText').fill('missing-work');
-    await page.locator('#resetSearch').click();
+    assert.equal(await page.locator('#filterText').isVisible(), false);
+    await page.getByText('Filter by tech', {exact:true}).press('Enter');
+    await page.locator('#filters').getByRole('button', {name:'Java', exact:true}).click();
     await page.locator('.project').click();
     assert.match(await page.locator('#case-study-content').innerText(), /Approach/);
     assert.match(page.url(), /#project-portfolio$/);

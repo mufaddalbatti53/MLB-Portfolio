@@ -130,28 +130,32 @@ export function renderExperiences(container, experiences) {
       : [];
     let reflection;
     if (highlights.length) {
-      const list = create('ul', 'experience-highlights');
+      const studio = experience.company === 'Web Graphics Studio';
+      const list = create(studio ? 'div' : 'ul', 'experience-highlights');
       const gallery = create('div', 'internship-products');
-      const products = experience.company === 'Web Graphics Studio' ? [
+      const products = studio ? [
         ['Nazafat','https://nazafat.webgraphicsstudio.in/','nazafat','Nazafat community application selection page'],
-        ['WGS Order Processing','https://oder.webgraphicsstudio.in/','orders','Order processing workflow from production to billing'],
-        ['WGS Payment Tracker','https://payment.webgraphicsstudio.in/','payment','WGS Payment Tracker welcome screen']
+        ['WGS Order Processing','https://oder.webgraphicsstudio.in/','orders','Order processing workflow from production to billing',['HTML','CSS','JavaScript']],
+        ['WGS Payment Tracker','https://payment.webgraphicsstudio.in/','payment','WGS Payment Tracker welcome screen',['MongoDB','Express','React','Node.js']]
       ] : [];
       for (const value of highlights) {
         if (products.length && (value.startsWith('Before this internship I mostly built clones.') || value === 'Building for clients taught me to listen before I started coding.')) {
-          reflection = create('p', 'internship-reflection', value);
+          reflection = create('p', 'internship-reflection');
+          reflection.dataset.noteText = value;
+          reflection.append(create('span', '', value));
           continue;
         }
-        const item = create('li');
+        const item = create(studio ? 'p' : 'li');
         const product = products.find(([name]) => value.includes(name));
         if (product) {
-          const [name, url, file, alt] = product;
+          const [name, url, file, alt, technologies] = product;
           const link = externalLink(url, '', 'internship-product');
           const img = create('img', 'work-preview');
           img.src = './assets/work/' + file + '.webp';
           img.alt = alt;
           img.loading = 'lazy';
           link.append(img, create('strong','',name), create('span','',value));
+          if (technologies) link.append(tagsRow(technologies));
           gallery.append(link);
           continue;
         }
@@ -164,7 +168,7 @@ export function renderExperiences(container, experiences) {
       if (list.childElementCount) card.append(list);
     }
 
-    card.append(tagsRow(experience.technologies));
+    if (experience.company !== 'Web Graphics Studio') card.append(tagsRow(experience.technologies));
     if (reflection) card.append(reflection);
     timeline.append(card);
   });
