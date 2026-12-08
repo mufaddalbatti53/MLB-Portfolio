@@ -65,9 +65,11 @@ async function verify(browser,width) {
     await page.unroute('**/api/v1/projects?*',hold);
     const initialCount = await page.locator('.project').count();
     assert.equal(await page.locator('.find').isVisible(),initialCount>=8);
-    assert.equal(await page.locator('.summary mark').count(),2);
+    assert.deepEqual(await page.locator('.summary mark').allTextContents(),['full-stack apps','real clients']);
     const noteRoles = await page.locator('.internship-product').evaluateAll(nodes=>nodes.map(n=>[...n.querySelectorAll('.tag')].map(t=>t.textContent)));
     assert.deepEqual(noteRoles,[[],['HTML','CSS','JavaScript'],['MongoDB','Express','React','Node.js']]);
+    assert.ok(await page.locator('#copy').isDisabled());
+    await page.locator('#run').press('Enter');
     const json = await page.locator('#json').textContent();
     JSON.parse(json);
     await measure(page,'portrait');

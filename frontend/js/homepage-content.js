@@ -98,11 +98,12 @@ export function applyHomepage(content) {
         note.textContent = value;
         node.replaceChildren(note);
       } else if (key === 'intro') {
-        const phrases = ['three of them', 'real clients'];
+        const phrases = /\b(full-stack apps|real clients)\b/gi;
         const used = new Set();
-        node.replaceChildren(...value.split(/(three of them|real clients)/g).map(part => {
-          if (!phrases.includes(part) || used.has(part)) return part;
-          used.add(part);
+        node.replaceChildren(...value.split(phrases).map((part, index) => {
+          const phrase = part.toLowerCase();
+          if (index % 2 === 0 || used.has(phrase)) return part;
+          used.add(phrase);
           const mark = document.createElement('mark');
           mark.textContent = part;
           return mark;

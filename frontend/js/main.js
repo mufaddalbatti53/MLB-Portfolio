@@ -7,7 +7,7 @@ import { initSearch } from './search.js';
 import { initFeedback } from './feedback.js';
 
 
-import { applyHomepage } from './homepage-content.js';
+import { applyHomepage } from './homepage-content.js?v=profile-run-1';
 
 let profileGeneration = 0;
 async function populateProfile() {

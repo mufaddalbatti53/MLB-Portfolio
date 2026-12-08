@@ -124,7 +124,7 @@
   <script src="./js/theme-init.js?v=materials-2"></script>
   <link rel="stylesheet" href="./css/home.css?v=layout-3">
   <link rel="stylesheet" href="./css/editorial.css?v=folio-1">
-  <link rel="stylesheet" href="./css/portfolio-themes.css">
+  <link rel="stylesheet" href="./css/portfolio-themes.css?v=profile-run-1">
 </head>
 <body>
 <a class="skip" href="#about">Skip to content</a>
@@ -140,14 +140,14 @@
 <div class="intro"><span class="available">Open to internships and full-stack roles · graduating 2028</span>
 <h1><span>Hi, I’m</span> <b id="owner-name">Mufaddal Battiwala</b></h1>
 <p id="owner-tagline" class="role">Third-year B.Tech CSE student at NSEC Kolkata</p>
-<p class="summary">I build full-stack apps, from the form on screen to the API and database behind it. This year I built <mark>three of them</mark> for <mark>real clients</mark> during my internship.</p>
+<p class="summary">I build <mark>full-stack apps</mark>, from the form on screen to the API and database behind it. This year I built three of them for <mark>real clients</mark> during my internship.</p>
 <div class="pills" id="stack" role="group" aria-label="Explore my stack"></div>
 <aside class="stackNote" aria-label="Stack note"><span class="mono">What I use</span><p id="stackNote" aria-live="polite"></p></aside>
 <div class="actions"><a class="primary" href="#projects">View projects</a><a class="secondary" href="#contact">Get in touch</a></div></div>
 <div class="bench"><figure class="polaroid"><div class="paperPic" id="picture"><img fetchpriority="high" width="420" height="420" src="./assets/mufaddal-battiwala-full-stack-developer.jpg" alt="Mufaddal Battiwala wearing a shirt and tie"><div id="backNote" hidden><b>From my desk</b><p>My permanent home is in Sunel, Rajasthan. I currently live in East Topsia, Kolkata. Between college and cricket, I enjoy turning rough prototypes into something my teammates can try.</p><span>— Mufaddal</span></div></div><figcaption>B.Tech CSE · Kolkata, India <button type="button" id="flip" aria-pressed="false">Flip card ↻</button></figcaption></figure>
 <p class="margin-note" data-note-text="Asking how websites work since 10th grade"><span>Asking how websites work since 10th grade</span></p>
-<section class="inspector" aria-label="API playground"><div class="inspectorTop"><strong>My profile in JSON</strong><small>Runs in your browser</small></div><div class="endpoint"><b>GET</b> <code>/mufaddal</code></div><div id="queries" class="queries" role="group" aria-label="Sandbox query"></div>
-<pre id="json" tabindex="0" aria-label="JSON response"></pre><div class="runBar"><button type="button" id="run">▷ Run</button><button type="button" id="copy">Copy JSON</button><small id="runStatus" role="status"></small></div></section></div>
+<section class="inspector" aria-label="API playground"><div class="inspectorTop"><strong>My profile in JSON</strong><small>Runs in your browser</small></div><div class="endpoint"><b>GET</b> <code id="queryPath">/mufaddal</code></div><div id="queries" class="queries" role="group" aria-label="Sandbox query"></div>
+<pre id="json" tabindex="0" aria-label="JSON response"></pre><div class="runBar"><button type="button" id="run">▷ Run</button><button type="button" id="copy" disabled>Copy JSON</button><small id="runStatus" role="status"></small></div></section></div>
 </section>
 <section id="experience" class="wrap internship"><h2>Where I've worked</h2><div id="experience-list"></div></section>
 <section id="projects" class="work"><div class="wrap"><div class="sectionTop"><h2>Things I've built</h2><label class="find" hidden>Search projects <input type="search" id="filterText" autocomplete="off"></label></div>
@@ -196,6 +196,6 @@
     <div class="cookie-banner__actions"><button type="button" class="button button--secondary" data-consent="rejected">Decline</button><button type="button" class="button button--primary" data-consent="accepted">Accept</button></div>
   </div>
 </aside>
-<script type="module" src="./js/main.js?v=desk-2"></script>
-<script type="module" src="./js/home.js?v=materials-2"></script>
+<script type="module" src="./js/main.js?v=profile-run-1"></script>
+<script type="module" src="./js/home.js?v=profile-run-1"></script>
 </body></html>

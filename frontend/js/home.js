@@ -3,7 +3,7 @@ import { bindCaseStudyDialog, openCaseStudy, openCaseStudyFromHash, shortlistRec
 const byId = id => document.getElementById(id);
 const modes = window.MLBTheme.modes;
 const tabs = ['overview', '?focus=backend', '?focus=now'];
-import { activePlayground, activeStack } from './homepage-content.js';
+import { activePlayground, activeStack } from './homepage-content.js?v=profile-run-1';
 let projects = [];
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -49,6 +49,7 @@ byId('flip').addEventListener('click', () => {
   picture.classList.add('turn');
 });
 let query, output;
+let runCount = 0;
 function paintJson(output) {
   const fragment = document.createDocumentFragment();
   output.split('\n').forEach((line, index) => {
@@ -70,18 +71,29 @@ function paintJson(output) {
   });
   byId('json').replaceChildren(fragment);
 }
-function run(showTime) {
+function selectQuery(key) {
+  query = key;
+  output = undefined;
+  byId('queryPath').textContent = '/mufaddal' + (key === 'overview' ? '' : key);
+  byId('json').textContent = 'Press Run to see the response.';
+  byId('json').scrollTop = 0;
+  byId('copy').disabled = true;
+  byId('runStatus').textContent = '';
+}
+function run() {
   output = JSON.stringify(activePlayground[query], null, 2);
   paintJson(output);
-  byId('runStatus').textContent = showTime ? 'Ran at ' + ist.format(new Date()) : 'Ready';
+  byId('json').scrollTop = 0;
+  byId('copy').disabled = false;
+  runCount += 1;
+  byId('runStatus').textContent = 'Run ' + runCount + ' complete';
 }
 const ist = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-choices('queries', tabs, key => {query=key; run(false);});
+choices('queries', tabs, selectQuery);
 document.addEventListener('portfolio-homepage', () => {
   renderStack(activeStack);
-  run(false);
 });
-byId('run').addEventListener('click', () => run(true));
+byId('run').addEventListener('click', run);
 byId('copy').addEventListener('click', async () => {
   try {await navigator.clipboard.writeText(output); byId('runStatus').textContent='JSON copied';}
   catch {

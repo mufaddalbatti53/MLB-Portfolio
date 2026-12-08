@@ -189,7 +189,16 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.locator('#queries').getByText('?focus=backend').click();
     await page.locator('#run').click();
     assert.equal(JSON.parse(await page.locator('#json').innerText()).framework, 'Spring Boot');
+    assert.equal(await page.locator('#runStatus').textContent(), 'Run 1 complete');
+    await page.locator('#run').press('Enter');
+    assert.equal(await page.locator('#runStatus').textContent(), 'Run 2 complete');
     await page.locator('#queries').getByText('?focus=now').click();
+    assert.ok(await page.locator('#copy').isDisabled());
+    assert.equal(await page.locator('#queryPath').textContent(), '/mufaddal?focus=now');
+    await page.locator('#run').click();
+    await page.locator('#copy').click();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copied.replace(/\r\n/g,'\n'), await page.locator('#json').textContent());
     const learning = JSON.parse(await page.locator('#json').innerText()).currentlyLearning;
     assert.equal(learning.language, 'Java');
     const learningNote = await page.locator('#college .learning-note').innerText();
