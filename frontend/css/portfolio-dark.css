@@ -1,4 +1,4 @@
-:root[data-theme="dusk"]:has(.polaroid) {
+:root[data-theme="dusk"]:is(:has(.polaroid),.interior) {
   color-scheme:dark;
   --bg:#1A1613; --surface:#241E19; --text:#F1E7D8; --muted:#B3A594;
   --border:#3A3128; --accent:#E9A94F; --secondary:#7FB8A4; --note:#F0B27A;

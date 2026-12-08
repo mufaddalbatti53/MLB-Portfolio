@@ -1,0 +1,69 @@
+@import url("./portfolio-light.css?v=interior-1");
+@import url("./portfolio-dark.css?v=interior-1");
+@import url("./portfolio-green.css?v=interior-1");
+
+html.interior {
+  --card:var(--surface); --panel:var(--surface); --ink:var(--text); --line:var(--border);
+  --action:var(--accent); --tint:color-mix(in srgb,var(--surface) 97%,var(--accent));
+  --transition-theme:120ms ease; --transition-fast:120ms ease;
+  --rail:var(--bg); --rail-selected:var(--surface); --rail-text:var(--text); --rail-muted:var(--muted);
+  scrollbar-color:var(--muted) var(--bg);
+}
+.interior ::selection {background:var(--accent);color:var(--bg)}
+.interior :focus-visible,.interior .admin-sidebar :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.interior [data-theme-caption] {min-inline-size:3.3em;text-align:center}
+.interior [data-theme-icon] {inline-size:1.15em;text-align:center}
+.interior .legal-document {background:transparent}
+.interior .status-panel {
+  padding:clamp(24px,5vw,60px);border:1px solid var(--border);border-radius:12px;background-color:var(--surface);
+}
+.interior :is(.workspace-path,.legal-filebar,.eyebrow,.group-label) {line-height:1.5}
+.interior .admin-tab[aria-current="page"] {box-shadow:inset 3px 0 var(--accent)}
+.interior .button--primary {background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.interior .button--primary:hover {background:var(--text);color:var(--bg);border-color:var(--text)}
+
+.interior[data-theme="paper"] {
+  --rail:#27231E;--rail-selected:#443B33;--rail-text:#FFFDF7;--rail-muted:#E1D8C7;
+}
+.interior[data-theme="paper"] :is(.legal-filebar,.status-panel,.login-content,.desk-inbox) {
+  background-image:repeating-linear-gradient(transparent 0 25px,rgb(94 86 75 / 7%) 25px 26px);
+}
+.interior[data-theme="paper"] .button--primary {background:var(--text);color:var(--surface);border-color:var(--text)}
+.interior[data-theme="paper"] :is(.legal-layout,.status-panel,.admin-login,.desk-library) {
+  box-shadow:1px 3px 7px rgb(31 27 22 / 10%);
+}
+.interior[data-theme="paper"] :is(.legal-layout,.status-panel,.site-footer) a {text-underline-offset:3px}
+
+.interior[data-theme="dusk"] :is(.legal-hero,.status-page,#admin-main) {
+  background-image:radial-gradient(ellipse at top right,rgb(233 169 79 / 8%),transparent 52%);
+  background-size:100% 38rem;background-repeat:no-repeat;
+}
+.interior[data-theme="dusk"] :is(.legal-filebar,.desk-inbox,.admin-toolbar) {
+  background-color:var(--surface);border-color:var(--border);
+}
+.interior[data-theme="dusk"] :is(.legal-filetype,.receipt strong,.desk-inbox-row small,.record-state[data-live="true"]) {
+  color:var(--secondary);
+}
+.interior[data-theme="dusk"] .legal-data code {color:var(--secondary)}
+.interior[data-theme="dusk"] .workspace-brand,.interior[data-theme="dark"] .workspace-brand {
+  box-shadow:inset -1px 0 var(--border);
+}
+
+.interior[data-theme="dark"] :is(.legal-layout,.legal-toc,.status-panel,.admin-login,.desk-library,.desk-inbox,
+  .desk-cover,.admin-stat,.admin-card,.desk-tile,.app-modal,#admin-editor-panel,dialog) {
+  border-color:transparent;border-radius:var(--chalk-radius);
+  background-image:none;outline:1.5px dashed var(--border);outline-offset:-1.5px;
+}
+.interior[data-theme="dark"] :is(.admin-stat,.desk-tile,.app-modal,dialog):focus-visible {
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+.interior[data-theme="dark"] :is(.legal-toc h2,.desk-section-head h2,.desk-inbox h2,.status-panel h1,.login-content h1) {
+  text-decoration:underline wavy var(--accent) 1.5px;text-underline-offset:.16em;
+}
+.interior[data-theme="dark"] :is(.legal-number,.receipt strong,.desk-inbox-row small) {color:var(--note)}
+.interior[data-theme="dark"] .button--primary {
+  background:transparent;color:var(--accent);border-color:var(--accent);border-style:dashed;border-radius:var(--chalk-radius);
+}
+@media(prefers-reduced-motion:reduce) {
+  .interior {--transition-theme:0s;--transition-fast:0s}
+}

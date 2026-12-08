@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
+const {checkInteriorThemes} = require('./interior_themes.cjs');
 
 const origin = 'https://portfolio.test';
 const root = path.resolve(__dirname, '../frontend');
@@ -79,6 +80,9 @@ async function checkLayout(browser, width, reducedMotion) {
   const page = await context.newPage();
   page.setDefaultTimeout(6500);
   page.on('pageerror', error => errors.push(error.message));
+  const checkThemes = async () => {
+    if (width === 390 && reducedMotion === 'reduce') await checkInteriorThemes(page);
+  };
   const open = async (url, animated) => {
     await page.goto(origin + '/' + url);
     const node = page.locator(animated).first();
@@ -87,6 +91,7 @@ async function checkLayout(browser, width, reducedMotion) {
     const animation = await node.evaluate(el => getComputedStyle(el).animationName);
     assert.equal(animation, reducedMotion === 'reduce' ? 'none' : 'portfolio-rise', url);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), url + ' overflow');
+    await checkThemes();
   };
 
   try {
@@ -277,6 +282,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await page.getByRole('button',{name:'Hide',exact:true}).click();
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.locator('.admin-stats').waitFor();
+    await checkThemes();
     await page.keyboard.press('Control+k');
     await page.getByLabel('Search workspace').fill('inbox');
     await page.getByLabel('Search workspace').press('Enter');
@@ -331,6 +337,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await openAdminTab(page,'projects');
     await page.getByRole('button', { name: 'Add project' }).click();
     await page.locator('#admin-editor-panel:not([hidden])').waitFor();
+    await checkThemes();
     assert.match(await page.locator('#admin-editor-help').innerText(), /public case study/);
     await page.locator('#admin-editor [name=title]').fill('My unpublished project');
     await page.getByRole('button',{name:'Back to collection'}).click();
