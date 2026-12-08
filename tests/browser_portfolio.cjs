@@ -240,7 +240,7 @@ async function checkLayout(browser, width, reducedMotion) {
     await contact.locator('[type=submit]').click();
     assert.equal(await contact.locator('[name=name]').getAttribute('aria-invalid'), 'true');
     const testSubject = width > 600 ? 'Work enquiry' : '';
-    for (const [name, value] of Object.entries({name:'Test visitor', email:'visitor@example.test',subject:testSubject,message:'Test contact message'})) {
+    for (const [name, value] of Object.entries({name:'Test visitor', email:'visitor+portfolio@example.test',subject:testSubject,message:'Test contact message'})) {
       await contact.locator('[name=' + name + ']').fill(value);
     }
     await contact.locator('[name=privacyAccepted]').check();
@@ -342,6 +342,27 @@ async function checkLayout(browser, width, reducedMotion) {
     for (const [tab, text] of [['messages',testSubject || 'Guestbook note'],['feedback','Feedback from test visitor']]) {
       await openAdminTab(page,tab);
       await page.locator('.admin-card').getByText(text, {exact:true}).waitFor();
+      if (tab === 'messages') {
+        const reply = page.locator('.admin-card details').filter({has:page.getByText('Reply by email',{exact:true})});
+        await reply.locator('summary').press('Enter');
+        const recipient = messages[0].email;
+        const subject = 'Re: ' + messages[0].subject;
+        const gmail = new URL(await reply.getByRole('link',{name:'Compose in Gmail'}).getAttribute('href'));
+        assert.equal(gmail.origin,'https://mail.google.com');
+        assert.equal(gmail.searchParams.get('to'),recipient);
+        assert.equal(gmail.searchParams.get('su'),subject);
+        const app = await reply.getByRole('link',{name:'Open my email app'}).getAttribute('href');
+        assert.equal(app,'mailto:visitor%2Bportfolio@example.test?subject=' + encodeURIComponent(subject));
+        await context.route('https://mail.google.com/mail/**',route=>route.fulfill({contentType:'text/html',body:'Test compose window'}),{times:1});
+        const [compose] = await Promise.all([
+          page.waitForEvent('popup'), reply.getByRole('link',{name:'Compose in Gmail'}).click()
+        ]);
+        await compose.waitForURL(gmail.href);
+        await compose.close();
+        await reply.getByRole('button',{name:'Copy address'}).click();
+        await reply.getByRole('status').getByText('Address copied.').waitFor();
+        assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),recipient);
+      }
     }
     await openAdminTab(page,'projects');
     await page.getByRole('button', { name: 'Add project' }).click();

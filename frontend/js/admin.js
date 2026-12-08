@@ -97,6 +97,40 @@ function publicLink(label, href) {
   return link;
 }
 
+function replyOptions(email, subject) {
+  const details = element('details', 'desk-more');
+  details.append(element('summary', '', 'Reply by email'));
+
+  const replySubject = 'Re: ' + (subject || 'Portfolio enquiry').replace(/[\r\n]+/g, ' ');
+  const gmail = new URL('https://mail.google.com/mail/');
+  gmail.search = new URLSearchParams({view:'cm', fs:'1', to:email, su:replySubject}).toString();
+  const app = element('a', 'admin-link', 'Open my email app');
+  app.href = 'mailto:' + email.split('@').map(encodeURIComponent).join('@') + '?subject=' + encodeURIComponent(replySubject);
+
+  const recipient = element('span', '', email);
+  const to = element('p', '', 'To: ');
+  to.append(recipient);
+  const feedback = element('small');
+  feedback.setAttribute('role', 'status');
+  const copy = button('Copy address', async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      feedback.textContent = 'Address copied.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(recipient);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      feedback.textContent = 'Address selected. Use Copy to copy it.';
+    }
+  });
+  const options = element('div');
+  options.append(publicLink('Compose in Gmail', gmail.href), app, copy);
+  details.append(to, options, feedback);
+  return details;
+}
+
 function pillCard(title, description, detail = '') {
   const card = element('article', 'admin-card');
   card.append(element('h3', '', title), element('p', '', description));
@@ -253,10 +287,8 @@ async function loadList(type, request) {
     if (type === 'blog' && isHttpsUrl(item.articleUrl, true)) {
       actions.append(publicLink('Read article ↗', item.articleUrl));
     }
-    if (type === 'messages' && /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(item.email || '')) {
-      const reply = element('a', 'admin-link', 'Reply by email');
-      reply.href = 'mailto:' + encodeURIComponent(item.email) + '?subject=' + encodeURIComponent('Re: ' + (item.subject || 'Portfolio enquiry'));
-      actions.append(reply);
+    if (type === 'messages' && /^[^\s@?&#,;<>]+@[^\s@?&#,;<>]+\.[^\s@?&#,;<>]+$/.test(item.email || '')) {
+      actions.append(replyOptions(item.email, item.subject));
     }
     actions.append(button('Delete', async () => {
       const name = resourceNames[type] || 'item';
