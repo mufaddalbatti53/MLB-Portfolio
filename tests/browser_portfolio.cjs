@@ -37,7 +37,7 @@ async function checkLayout(browser, width, reducedMotion) {
     phone:'+91 907933526', githubUrl:'https://github.com/mufaddalbatti53',
     linkedinUrl:'https://www.linkedin.com/in/mufaddal-tech/', instagramHandle:'mlb1606',
     websiteUrl:'https://mufaddalbatti53.github.io/MLB-Portfolio/'};
-  const messages = [], feedback = [];
+  const messages = [], feedback = [], sendKeys = [];
   const errors = [];
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -49,7 +49,16 @@ async function checkLayout(browser, width, reducedMotion) {
         published = route.request().postDataJSON().published;
         return route.fulfill({json:{}});
       }
-      if (endpoint === '/contact' && method === 'POST') messages.push(route.request().postDataJSON());
+      if (endpoint === '/contact' && method === 'POST') messages.push({...route.request().postDataJSON(),id:'m1',replies:[]});
+      if (endpoint.startsWith('/admin/messages/m1/replies/') && method === 'PUT') {
+        const key = endpoint.split('/').pop();
+        const {text} = route.request().postDataJSON();
+        sendKeys.push(key);
+        if (sendKeys.length === 1) return route.fulfill({status:502,json:{detail:'Please retry this reply.'}});
+        const reply = {key,text,createdAt:new Date().toISOString(),acceptedAt:new Date().toISOString()};
+        messages[0].replies.push(reply);
+        return route.fulfill({json:reply});
+      }
       if (endpoint === '/feedback' && method === 'POST') feedback.push(route.request().postDataJSON());
       if (endpoint === '/admin/profile' && method === 'PUT') profile = route.request().postDataJSON();
       if (endpoint === '/admin/homepage' && method === 'PUT') {
@@ -347,6 +356,20 @@ async function checkLayout(browser, width, reducedMotion) {
         await reply.locator('summary').press('Enter');
         const recipient = messages[0].email;
         const subject = 'Re: ' + messages[0].subject;
+        const draft = 'Thanks for your question about my work.';
+        const editor = reply.getByRole('textbox', {name:'My reply'});
+        const send = reply.getByRole('button', {name:'Send reply'});
+        await editor.fill(draft);
+        await send.click();
+        await send.waitFor({state:'visible'});
+        await page.waitForFunction(()=>!document.querySelector('.inbox-reply button').disabled);
+        assert.equal(await editor.inputValue(), draft);
+        await send.click();
+        await reply.getByText('Reply accepted by Resend.').waitFor();
+        assert.equal(await editor.inputValue(), '');
+        assert.equal(sendKeys.length, 2);
+        assert.equal(sendKeys[0], sendKeys[1]);
+        await reply.getByText(draft,{exact:true}).waitFor();
         const gmail = new URL(await reply.getByRole('link',{name:'Compose in Gmail'}).getAttribute('href'));
         assert.equal(gmail.origin,'https://mail.google.com');
         assert.equal(gmail.searchParams.get('to'),recipient);

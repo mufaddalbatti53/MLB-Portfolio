@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "frontend" / "assets"
@@ -67,17 +67,29 @@ def font(size, bold=False):
 
 
 def make_share_preview():
-    image = Image.new("RGB", (1200, 630), IVORY)
+    paper = "#FAF6EC"
+    plum = "#95617E"
+    image = Image.new("RGB", (1200, 630), paper)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((806, 0, 1199, 629), fill=INK)
-    draw_monogram(draw, (875, 187), 7.14)
-    draw.text((72, 64), "PORTFOLIO", font=font(26, bold=True), fill=INK)
-    draw.text((68, 159), "Mufaddal", font=font(92, bold=True), fill=INK)
-    draw.text((68, 262), "Battiwala", font=font(92, bold=True), fill=INK)
-    draw.text((73, 398), "Full-stack developer", font=font(42), fill=INK)
-    draw.line((73, 506, 731, 506), fill="#C2CECA", width=2)
-    draw.text((73, 532), "Java  /  Spring Boot  /  MongoDB", font=font(27), fill="#43596A")
-    image.save(ASSETS / "og-preview.png")
+    for x in range(10, image.width, 22):
+        for y in range(10, image.height, 22):
+            draw.point((x, y), fill="#D9CFBB")
+    draw.line((70, 65, 1130, 65), fill="#D9CFBB", width=2)
+    draw.line((70, 567, 1130, 567), fill="#D9CFBB", width=2)
+    with Image.open(ASSETS / "mufaddal-battiwala-full-stack-developer.jpg") as source:
+        portrait = ImageOps.fit(source.convert("RGB"), (190, 185), centering=(.5, .25))
+    frame = ImageOps.expand(portrait, (8, 8, 8, 18), fill="#FFFDF7").rotate(-3, expand=True, fillcolor=paper)
+    image.paste(frame, (600 - frame.width // 2, 86))
+    draw.text((600, 337), "PORTFOLIO", font=font(23, True), fill=plum, anchor="mm")
+    try:
+        title = ImageFont.truetype("georgiab.ttf", 56)
+    except OSError:
+        title = font(54, True)
+    draw.text((600, 406), "Mufaddal Battiwala", font=title, fill="#1F1B16", anchor="mm")
+    draw.rounded_rectangle((410, 483, 790, 495), radius=5, fill="#F7E38A")
+    draw.text((600, 470), "Full-stack developer", font=font(36), fill="#1F1B16", anchor="mm")
+    draw.text((600, 530), "Java  /  Spring Boot  /  MongoDB", font=font(24), fill="#5E564B", anchor="mm")
+    image.save(ASSETS / "portfolio-paper.jpg", quality=86, optimize=True, progressive=False)
 
 
 if __name__ == "__main__":

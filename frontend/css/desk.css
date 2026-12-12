@@ -57,3 +57,11 @@ button.admin-stat:hover,.desk-tile:hover{border-color:var(--action)}
 #admin-editor:has(textarea) textarea{min-height:90px}
 @media(max-width:1050px){.desk-overview-grid{grid-template-columns:minmax(0,1.4fr) minmax(190px,.8fr);gap:12px}.admin-stat{padding:12px}.desk-library,.desk-inbox{padding:12px}}
 @media(max-width:680px){.desk-overview-grid{grid-template-columns:1fr}.desk-side{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.desk-previews{gap:7px}.admin-editor,.desk-editor-group,.profile-group,.education-row{grid-template-columns:1fr}.admin-filters label{width:100%}.desk-asset-picker{max-width:100%}}
+
+.admin-card .inbox-reply {display:grid;gap:8px;max-width:48rem;margin-block:12px}
+.inbox-reply label {display:grid;gap:4px}
+.inbox-reply textarea {width:100%;min-width:0;resize:vertical}
+.inbox-reply .button {justify-self:start}
+.admin-card .reply-history {display:grid;gap:8px}
+.reply-history section {border-inline-start:2px solid var(--action);padding-inline-start:12px}
+.reply-history p {white-space:pre-wrap;overflow-wrap:anywhere}

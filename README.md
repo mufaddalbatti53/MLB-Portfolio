@@ -95,6 +95,14 @@ MANAGEMENT_HEALTH_MAIL_ENABLED=false
 
 Optional mail settings are `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, and `CONTACT_NOTIFY_EMAIL`. Optional operational settings include `JWT_TTL_MINUTES`, `CONTACT_RETENTION_DAYS`, `CONTACT_MAX_PER_HOUR`, `FEEDBACK_RETENTION_DAYS`, `MAIL_POLL_INTERVAL_MS`, and `TRUSTED_PROXY_CIDRS`. Keep `MANAGEMENT_HEALTH_MAIL_ENABLED=false` while SMTP is disabled so Actuator health does not fail on mail connectivity.
 
+## Replies and link previews
+
+In **My inbox**, expand **Reply by email**, write a message and choose **Send reply**. The authenticated backend reads the recipient from the original inquiry, sends plain text through Resend over HTTPS, and keeps the reply with the inquiry until deletion or expiry. A sent entry means the provider accepted the email. Retry an unconfirmed reply using its original button to reuse the same delivery key.
+
+Set `RESEND_API_KEY` and `RESEND_FROM` in the backend environment. Use a sending key and a From address on the domain verified in Resend. The SMTP notification switch controls incoming inquiry alerts separately. Keep credentials out of the static site.
+
+Sharing uses one static 1200 × 630 Paper-themed portrait card for all devices. To regenerate the social image, run `python -c "import sys; sys.path.insert(0,'scripts'); from generate_brand_assets import make_share_preview; make_share_preview()"` with Pillow installed. The homepage is the indexable URL in the sitemap.
+
 ## Generate production secrets
 
 Generate the two random secrets locally:
@@ -153,7 +161,7 @@ The project is designed for the repository path `/MLB-Portfolio/`; navigational 
 3. Open **Settings → Pages** and choose **GitHub Actions** as the source.
 4. Push to `main`, or run **MLB Portfolio CI** manually on `main`. Pages publishes the same commit only after the frontend and backend checks pass.
 5. The workflow copies `frontend/` into the Pages artifact, injects the exact Render API origin into the `mlb-api-origin` meta tag, replaces canonical project URLs using GitHub Pages metadata, and narrows `connect-src` to that exact Render origin.
-6. Open `https://mufaddalbatti53.github.io/MLB-Portfolio/` and verify the portrait, Light/Dusk/Dark theme switch, search, feedback dialog, case-study dialog, contact form, and admin page.
+6. Open `https://mufaddalbatti53.github.io/MLB-Portfolio/` and verify the portrait, Light/Dark/Green theme switch, search, feedback dialog, case-study dialog, contact form, and admin page.
 
 `robots.txt` is shipped inside the project path. GitHub Pages project sites do not control the host-root `robots.txt`, so sensitive pages also use HTML `noindex`; crawler directives never replace authentication.
 

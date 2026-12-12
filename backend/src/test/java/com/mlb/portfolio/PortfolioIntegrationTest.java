@@ -10,6 +10,9 @@ import com.mlb.portfolio.repository.ContactMessageRepository;
 import com.mlb.portfolio.repository.ContactQueueRepository;
 import com.mlb.portfolio.repository.ProjectRepository;
 import com.mlb.portfolio.service.AdminContentService;
+import com.mlb.portfolio.service.ReplyMailer;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import static org.mockito.Mockito.verify;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -46,6 +49,7 @@ class PortfolioIntegrationTest {
         properties.add("mlb.mail.enabled", () -> "false");
     }
 
+    @MockitoBean ReplyMailer mailer;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired ContactMessageRepository messages;
@@ -70,6 +74,20 @@ class PortfolioIntegrationTest {
         JsonNode item = json.readTree(inbox).required("content").findParents("referenceId").stream()
             .filter(row -> reference.equals(row.path("referenceId").asText())).findFirst().orElseThrow();
         String id = item.required("id").asText();
+        String key = UUID.randomUUID().toString();
+        String route = "/api/v1/admin/messages/" + id + "/replies/" + key;
+        String draft = "{\"text\":\"Thanks for asking.\"}";
+        mvc.perform(put(route).contentType(MediaType.APPLICATION_JSON).content(draft)).andExpect(status().is4xxClientError());
+        mvc.perform(put(route).header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"text\":\" \"}")).andExpect(status().isBadRequest());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(put(route).header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON).content(draft))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.acceptedAt").isNotEmpty());
+        }
+        verify(mailer).send("qa@example.com", "Re: Project inquiry", "Thanks for asking.", "portfolio/" + id + "/" + key);
+        assertEquals(1, messages.findById(id).orElseThrow().getReplies().size());
+        mvc.perform(put(route).header("Authorization", bearer).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"text\":\"Different reply\"}")).andExpect(status().isConflict());
         mvc.perform(patch("/api/v1/admin/messages/" + id).header("Authorization", bearer)
             .contentType(MediaType.APPLICATION_JSON).content("{\"inboxStatus\":\"ARCHIVED\"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.inboxStatus").value("ARCHIVED"));

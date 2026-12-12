@@ -80,6 +80,10 @@ export const createAdminItem = (resource, body) => send(`/admin/${resource}`, { 
 export const putAdminItem = (resource, id, body) => send(`/admin/${resource}/${encodeURIComponent(id)}`, { method: 'PUT', data: body });
 export const patchAdminItem = (resource, id, body) => send(`/admin/${resource}/${encodeURIComponent(id)}`, { method: 'PATCH', data: body });
 export const deleteAdminItem = (resource, id) => send(`/admin/${resource}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const sendInboxReply = (id, key, text) => send(
+  `/admin/messages/${encodeURIComponent(id)}/replies/${encodeURIComponent(key)}`,
+  { method:'PUT', data:{text}, timeout:20000 }
+);
 export const retryNotification = (id) => send(`/admin/messages/${encodeURIComponent(id)}/retry`, { method: 'POST' });
 export const getHomepage = () => send('/admin/homepage');
 export const saveHomepage = (body) => send('/admin/homepage', { method:'PUT', data:body });

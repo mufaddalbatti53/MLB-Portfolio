@@ -42,7 +42,14 @@ class SiteBuildTests(unittest.TestCase):
                 module.build('production', Path(directory) / 'release')
             build = Path(directory) / 'release'
             index = (build / 'index.html').read_text()
-            self.assertIn('https://portfolio.example.net/work/assets/og-preview.png', index)
+            self.assertIn('https://portfolio.example.net/work/assets/portfolio-paper.jpg', index)
+            preview = (build / 'assets/portfolio-paper.jpg').read_bytes()
+            self.assertEqual(preview[:2], bytes.fromhex('FFD8'))
+            self.assertLess(len(preview), 100_000)
+            for page in build.glob('*.html'):
+                head = page.read_text(encoding='utf-8').split('</head>')[0]
+                self.assertIn('property="og:image:type" content="image/jpeg"', head)
+                self.assertIn('https://portfolio.example.net/work/assets/portfolio-paper.jpg', head)
             self.assertIn('Mufaddal Battiwala', index)
             self.assertIn('ProfilePage', index)
             self.assertIn('https://portfolio.example.net/work/#mufaddal-battiwala', index)

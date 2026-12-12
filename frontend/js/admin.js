@@ -17,6 +17,7 @@ import {
   patchAdminItem,
   putAdminItem,
   retryNotification,
+  sendInboxReply,
   saveProfile,
   updateExperience
 } from './admin-api.js';
@@ -97,7 +98,8 @@ function publicLink(label, href) {
   return link;
 }
 
-function replyOptions(email, subject) {
+function replyOptions(item) {
+  const {email, subject} = item;
   const details = element('details', 'desk-more');
   details.append(element('summary', '', 'Reply by email'));
 
@@ -127,7 +129,66 @@ function replyOptions(email, subject) {
   });
   const options = element('div');
   options.append(publicLink('Compose in Gmail', gmail.href), app, copy);
-  details.append(to, options, feedback);
+  const composer = element('form', 'inbox-reply');
+  const label = element('label', '', 'My reply');
+  const body = element('textarea');
+  body.required = true;
+  body.maxLength = 5000;
+  body.rows = 4;
+  label.append(body);
+  const submit = element('button', 'button button--primary', 'Send reply');
+  submit.type = 'submit';
+  const result = element('p');
+  result.setAttribute('role','status');
+  const history = element('div','reply-history');
+  const records = new Map((item.replies || []).map(reply => [reply.key, reply]));
+  let key = crypto.randomUUID();
+  let sending = false;
+  function renderHistory() {
+    history.replaceChildren();
+    for (const reply of records.values()) {
+      const entry = element('section');
+      const time = new Date(reply.acceptedAt || reply.createdAt).toLocaleString();
+      entry.append(element('strong','',reply.acceptedAt ? 'Sent · ' + time : 'Sending unconfirmed · ' + time),
+        element('p','',reply.text));
+      if (!reply.acceptedAt) entry.append(button('Retry this reply', () => deliver(reply.key,reply.text)));
+      history.append(entry);
+    }
+  }
+  async function deliver(requestKey, text) {
+    if (sending) return;
+    sending = true;
+    submit.disabled = true;
+    body.readOnly = true;
+    result.textContent = 'Sending reply…';
+    try {
+      const reply = await sendInboxReply(item.id, requestKey, text);
+      records.set(reply.key,reply);
+      item.replies = [...records.values()];
+      renderHistory();
+      if (requestKey === key) {
+        body.value = '';
+        key = crypto.randomUUID();
+      }
+      result.textContent = 'Reply accepted by Resend.';
+    } catch (error) {
+      result.textContent = error.message;
+    } finally {
+      sending = false;
+      submit.disabled = false;
+      body.readOnly = false;
+    }
+  }
+  body.addEventListener('input', () => { key = crypto.randomUUID(); });
+  composer.addEventListener('submit', event => {
+    event.preventDefault();
+    const text = body.value.trim();
+    if (text) deliver(key,text);
+    else { result.textContent = 'Write a reply first.'; body.focus(); }
+  });
+  renderHistory();
+  composer.append(label,submit,result);
+  details.append(to, history, composer, options, feedback);
   return details;
 }
 
@@ -288,7 +349,7 @@ async function loadList(type, request) {
       actions.append(publicLink('Read article ↗', item.articleUrl));
     }
     if (type === 'messages' && /^[^\s@?&#,;<>]+@[^\s@?&#,;<>]+\.[^\s@?&#,;<>]+$/.test(item.email || '')) {
-      actions.append(replyOptions(item.email, item.subject));
+      actions.append(replyOptions(item));
     }
     actions.append(button('Delete', async () => {
       const name = resourceNames[type] || 'item';

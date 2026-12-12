@@ -28,6 +28,10 @@ public class ContactMessage {
     private Instant notificationLeaseUntil;
     @Indexed(expireAfter = "0s") private Instant expiresAt;
 
+    public record Reply(String key, String text, Instant createdAt, Instant acceptedAt) {}
+    private java.util.List<Reply> replies = java.util.List.of();
+    public java.util.List<Reply> getReplies() { return replies == null ? java.util.List.of() : replies; }
+
     protected ContactMessage() { }
 
     public ContactMessage(String referenceId, String name, String email, String subject,

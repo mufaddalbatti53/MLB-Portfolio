@@ -52,6 +52,8 @@ services:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set BCrypt admin password hash}
       JWT_SECRET: ${JWT_SECRET:?Set a 32+ character JWT signing secret}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-15}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-}
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       SMTP_HOST: ${SMTP_HOST:-localhost}
       SMTP_PORT: ${SMTP_PORT:-587}

@@ -70,6 +70,9 @@ mlb:
     max-per-hour: ${CONTACT_MAX_PER_HOUR:5}
   seed:
     enabled: ${SEED_INITIAL_DATA:true}
+  replies:
+    api-key: ${RESEND_API_KEY:}
+    from: ${RESEND_FROM:${MAIL_FROM:}}
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:}
