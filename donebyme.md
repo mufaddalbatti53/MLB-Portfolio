@@ -130,8 +130,9 @@ On the actual GitHub Pages URL, verify all of the following:
 
 - The MLB SVG logo is sharp in the header and footer.
 - The uploaded portrait appears in the hero with no layout jump.
-- The dark theme loads correctly on first visit.
-- The Light/Dusk/Dark theme control works and survives a page reload through `mlb-theme`.
+- On a first visit, Light or Dark follows the device preference. Choose Green explicitly.
+- Switching between Light, Dark and Green survives a page reload through `mlb-theme`.
+- Share the homepage in a new WhatsApp draft. Check that the portrait and name fit in the preview. The public image is `assets/portfolio-paper.jpg`.
 - `Ctrl+K` or `Cmd+K` opens search.
 - Search finds projects, work experience, skills, and blog entries and the result links work inside `/MLB-Portfolio/`.
 - Escape closes the native search dialog.
@@ -202,7 +203,11 @@ Use `GET` and treat HTTP 200 with `{"status":"UP"}` as healthy. Do not monitor `
 
 ## 11. Optional email notification configuration
 
-The contact message itself is stored in MongoDB even when mail notifications are disabled. If you later enable email, create dedicated SMTP credentials and configure only Render environment variables:
+The contact message is stored in MongoDB even when email is disabled.
+
+For direct inbox replies, set `RESEND_API_KEY` and `RESEND_FROM` in the Render backend environment and deploy. Use a From address on your verified domain. To check delivery, submit an inquiry with an email address you control, open **My inbox → Reply by email**, compose a reply and choose **Send reply**. Resend acceptance appears in the inquiry history. Check the recipient mailbox to confirm delivery.
+
+For optional notifications when a new inquiry arrives, configure SMTP in Render:
 
 ```text
 MAIL_ENABLED=true
