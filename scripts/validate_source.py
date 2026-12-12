@@ -147,6 +147,13 @@ def check_html() -> dict[str, str]:
             fail(bool(parser.meta(prop=prop)), f"{name}: {prop} missing")
         for key in ["twitter:card", "twitter:title", "twitter:description", "twitter:image"]:
             fail(bool(parser.meta(name=key)), f"{name}: {key} missing")
+        for field, expected in [("title", parser.title), ("description", parser.meta(name="description"))]:
+            fail(parser.meta(prop="og:" + field) == parser.meta(name="twitter:" + field) == expected,
+                 f"{name}: search and sharing {field} disagree")
+        canonical = [link.get("href") for link in parser.links if link.get("rel") == "canonical"]
+        fail(canonical == [parser.meta(prop="og:url")], f"{name}: canonical and sharing URL disagree")
+        robots = parser.meta(name="robots").split(",")
+        fail(("index" if name == "index.html" else "noindex") in robots, f"{name}: unexpected indexing policy")
 
         for attr, value in local_attribute_values(parser):
             fail(not (value.startswith("/") and not value.startswith("//")),
@@ -180,7 +187,7 @@ def check_html() -> dict[str, str]:
                    'width="420"', 'height="420"', 'View projects', 'Get in touch',
                    'id="owner-tagline"', 'id="experience"', 'id="experience-list"']:
         fail(marker in index, f"index.html: hero/content marker missing: {marker}")
-    fail('<title>Mufaddal Battiwala | Full Stack Developer in Kolkata</title>' in index, "index.html: SEO title mismatch")
+    fail('<title>Mufaddal Battiwala | Full-stack developer in Kolkata</title>' in index, "index.html: SEO title mismatch")
     fail('id="about"' in index and 'id="owner-name"' in index, "index.html: visible identity section missing")
     structured_match = re.search(r'<script type="application/ld\+json" id="seo-structured-data">(.*?)</script>', index, re.S)
     fail(bool(structured_match), "index.html: JSON-LD missing")

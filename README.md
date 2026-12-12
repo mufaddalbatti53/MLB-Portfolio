@@ -1,15 +1,21 @@
-# MLB Portfolio — Production Repository
+# Mufaddal Battiwala’s portfolio
 
-MLB is Mufaddal Battiwala's full-stack developer portfolio. The production topology is intentionally split: the static HTML/CSS/ES-module frontend deploys from `frontend/` to GitHub Pages, the Java 21 Spring Boot API deploys from `backend/` as a Docker service on Render, and MongoDB Atlas stores projects, blog metadata, contact messages, visitor feedback, throttling counters, and revocable admin sessions.
+I’m a full-stack developer based in Kolkata, studying Computer Science and Engineering at Netaji Subhash Engineering College. I graduate in 2028. I built this portfolio with plain HTML, CSS and JavaScript, a Java 21 Spring Boot API, and MongoDB Atlas. My admin workspace lets me publish case studies and update the site.
 
-## Production URLs
+[Visit my portfolio](https://mufaddalbatti53.github.io/MLB-Portfolio/) · [Read my résumé (PDF)](https://mufaddalbatti53.github.io/MLB-Portfolio/assets/mufaddal-battiwala-resume.pdf)
 
-- Frontend: `https://mufaddalbatti53.github.io/MLB-Portfolio/`
-- Backend: the exact `https://<service-name>.onrender.com` origin assigned by Render
-- Health monitor: `https://<service-name>.onrender.com/actuator/health`
-- Admin UI: `https://mufaddalbatti53.github.io/MLB-Portfolio/admin.html`
+## Selected work
 
-Do not use `https://github.io` or `https://onrender.com` as application origins. CORS must contain only origins such as `https://mufaddalbatti53.github.io`; an origin never includes `/MLB-Portfolio/`.
+- **Web Graphics Studio** · During my remote internship from January to June 2026, I worked on Nazafat, WGS Order Processing and the WGS Payment Tracker. I built forms and validation for Order Processing and used MongoDB, Express, React and Node.js for the Payment Tracker. [Read the internship section](https://mufaddalbatti53.github.io/MLB-Portfolio/#experience) · [Open the Order Processing case study](https://mufaddalbatti53.github.io/MLB-Portfolio/#project-wgs-order-processing)
+- **CompliScan** · I built this prototype for SIH 2026. It was shortlisted in my college’s internal round. [Open the CompliScan case study](https://mufaddalbatti53.github.io/MLB-Portfolio/#project-complisca-prototype)
+- **Luqmanjee Autocentre** · [View the website](https://www.luqmanjeeautocentre.in/) · [Read the case study](https://mufaddalbatti53.github.io/MLB-Portfolio/#project-luqmanjee-autocentre)
+- **This portfolio and its CMS** · I use the same API to manage content in my admin workspace and publish it on the portfolio. [Read how I built it](https://mufaddalbatti53.github.io/MLB-Portfolio/#project-mlb-full-stack-portfolio)
+
+## How the site runs
+
+GitHub Pages serves the frontend, Render runs the Spring Boot API, and MongoDB Atlas stores the content and inbox. Project cards load from the CMS.
+
+[Public API profile](https://mlb-portfolio.onrender.com/api/v1/profile) · [API health](https://mlb-portfolio.onrender.com/actuator/health) · [Deployment guide](./donebyme.md)
 
 ## Architecture
 
@@ -95,9 +101,9 @@ MANAGEMENT_HEALTH_MAIL_ENABLED=false
 
 Optional mail settings are `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS`, `MAIL_FROM`, and `CONTACT_NOTIFY_EMAIL`. Optional operational settings include `JWT_TTL_MINUTES`, `CONTACT_RETENTION_DAYS`, `CONTACT_MAX_PER_HOUR`, `FEEDBACK_RETENTION_DAYS`, `MAIL_POLL_INTERVAL_MS`, and `TRUSTED_PROXY_CIDRS`. Keep `MANAGEMENT_HEALTH_MAIL_ENABLED=false` while SMTP is disabled so Actuator health does not fail on mail connectivity.
 
-## Replies and link previews
+## Inbox replies and link previews
 
-In **My inbox**, expand **Reply by email**, write a message and choose **Send reply**. The authenticated backend reads the recipient from the original inquiry, sends plain text through Resend over HTTPS, and keeps the reply with the inquiry until deletion or expiry. A sent entry means the provider accepted the email. Retry an unconfirmed reply using its original button to reuse the same delivery key.
+With Resend configured, open **My inbox**, expand **Reply by email**, write a message and choose **Send reply**. The authenticated backend reads the recipient from the original inquiry, sends plain text through Resend over HTTPS, and keeps the reply with the inquiry until deletion or expiry. A sent entry means the provider accepted the email. Retry an unconfirmed reply using its original button to reuse the same delivery key.
 
 Set `RESEND_API_KEY` and `RESEND_FROM` in the backend environment. Use a sending key and a From address on the domain verified in Resend. The SMTP notification switch controls incoming inquiry alerts separately. Keep credentials out of the static site.
 
@@ -227,11 +233,14 @@ DELETE /api/v1/admin/blog/{id}
 GET    /api/v1/admin/messages
 PATCH  /api/v1/admin/messages/{id}
 POST   /api/v1/admin/messages/{id}/retry
+PUT    /api/v1/admin/messages/{id}/replies/{key}
 DELETE /api/v1/admin/messages/{id}
 
 GET    /api/v1/admin/feedback
 DELETE /api/v1/admin/feedback/{id}
 
+GET    /api/v1/admin/homepage
+PUT    /api/v1/admin/homepage
 GET    /api/v1/admin/profile
 PUT    /api/v1/admin/profile
 ```
@@ -273,7 +282,7 @@ python3 scripts/validate_source.py
 Run the static builder tests:
 
 ```bash
-python3 -m unittest tests/test_build_site.py -v
+python3 -m unittest discover -s tests -p test_build_site.py -v
 ```
 
 Run Java tests:
@@ -295,23 +304,15 @@ The `main` branch CI performs Java 21 tests against a MongoDB 7 service, HTML va
 - Admin authentication is stateless Bearer JWT authentication with server-side revocation.
 - Contact, feedback, and login throttling use HMAC-derived identifiers stored in TTL-indexed MongoDB counters.
 - `/actuator/health` is public and detail-free; other Actuator endpoints are disabled/denied.
-- The Pages CSP allows only same-origin scripts/styles and restricts connections to the API; the deploy workflow narrows the Render connection source to the exact deployed service.
+- Pages serves scripts locally and permits the hashed profile data block. The homepage also permits the Google Fonts stylesheet used by the Green theme. Deployment restricts API connections to the configured Render origin.
 - The admin page uses `noindex,nofollow,noarchive`; authorization remains entirely server-side.
 
-## Seeded portfolio content
+## Portfolio content
 
-Initial data includes the verified public profile for Mufaddal Battiwala, education at Netaji Subhash Engineering College in Kolkata, and recruiter-facing case studies for:
+The backend seeds my profile, education, internship and project records. The published case studies come from the CMS. The homepage title, search description, social preview and structured profile are in `frontend/index.html`. When changing a public profile fact, check those fields as well as the CMS entry.
 
-- MLB Full-Stack Portfolio & Custom CMS
-- CompliScan Prototype
-- WGS Order Processing
+## Deployment checks
 
-A versioned bootstrap migration also replaces legacy generic owner GitHub, LinkedIn, and site URLs with the current verified profile URLs without overwriting unrelated later admin edits.
-
-## Before announcing the site
-
-Follow every step in [`donebyme.md`](./donebyme.md). Do not publish until Atlas, Render, Pages, health monitoring, contact/feedback submission, and admin login have all been exercised from the actual production origins.
-
-> **Engineering note:** This README treats deployment identity, secrets, API origins, and runtime verification as explicit operator responsibilities rather than hiding them inside source code. The split-stack design keeps the static frontend independently deployable while preserving authenticated administrative control and server-side security boundaries.
+Use the [deployment checklist](./donebyme.md) to verify Atlas, Render, Pages, contact and feedback submission, and admin sign-in after deployment.
 
 Bulk project reordering uses a MongoDB transaction. Atlas and the bundled Compose stack support this endpoint. The Compose MongoDB service initializes a single-member replica set and keeps its internal key in a dedicated volume. For local contact-to-inbox and queue integration tests, use the disposable replica set setup in the CI workflow.
